@@ -1,0 +1,2133 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbfaf7">
+<title>One-Way Escape</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<style>
+:root{--bg:#fbfaf7;--ink:#141414;--muted:#85827b;--faint:#e2dfd8;--dot:rgba(20,20,20,.17);--accent:#c8452d;--panel:rgba(251,250,247,.96)}
+:root[data-theme="dark"]{--bg:#131312;--ink:#ecebe6;--muted:#7f7d77;--faint:#2b2b29;--dot:rgba(236,235,230,.2);--accent:#e8856a;--panel:rgba(19,19,18,.96)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg{display:block}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* screens */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.screen.active{display:flex;animation:fadeIn .45s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* buttons */
+.btn{background:transparent;border:1px solid var(--ink);border-radius:999px;padding:0 30px;min-height:48px;letter-spacing:.16em;text-transform:uppercase;font-size:12px;cursor:pointer;transition:background .2s,color .2s,opacity .2s,border-color .2s}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.3;cursor:default}
+@media (hover:hover){.btn:not(:disabled):hover{background:var(--ink);color:var(--bg)}.btn.primary:not(:disabled):hover{opacity:.82}}
+.btn:focus-visible,.iconbtn:focus-visible,.lvl:focus-visible,.switch:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.iconbtn{background:transparent;border:0;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;cursor:pointer;opacity:.85;transition:opacity .2s,background .2s}
+@media (hover:hover){.iconbtn:hover{opacity:1;background:var(--faint)}}
+.iconbtn:disabled{opacity:.25;cursor:default;background:none}
+
+/* menu */
+#menu{align-items:center;justify-content:center;text-align:center}
+.hero{width:min(180px,44vw);margin-bottom:34px;opacity:.95}
+h1{margin:0;font-weight:300;font-size:clamp(22px,5.4vw,38px);letter-spacing:.42em;text-indent:.42em}
+.tag{margin:16px 0 44px;color:var(--muted);font-size:clamp(12px,2.6vw,14px);letter-spacing:.12em}
+.stack{display:flex;flex-direction:column;gap:14px;width:min(270px,80vw)}
+.foot{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:0;right:0;color:var(--muted);font-size:11px;letter-spacing:.12em}
+
+/* header */
+.gh{position:relative;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding-bottom:6px;flex:none}
+.gh .mid{text-align:center}
+.gh .lv{font-size:13px;letter-spacing:.3em;text-indent:.3em;text-transform:uppercase}
+.gh .sub{font-size:12px;color:var(--muted);letter-spacing:.08em;margin-top:3px;font-variant-numeric:tabular-nums}
+.progress{position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--faint)}
+.progress i{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform .45s ease}
+
+/* game */
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 0;position:relative}
+#board{touch-action:manipulation;overflow:hidden;max-width:100%;max-height:100%}
+#board.zoomable{width:100%;height:100%;touch-action:none;cursor:grab}
+.zoomctl{position:absolute;right:2px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zoomctl[hidden]{display:none}
+.zoomctl .iconbtn{width:40px;height:40px;border:1px solid var(--faint);background:var(--bg);opacity:1}
+.controls{flex:none;display:flex;justify-content:center;gap:clamp(8px,4vw,28px);padding-top:4px}
+.ctl{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;min-height:56px;padding:6px 8px;cursor:pointer;font-size:10px;letter-spacing:.16em;text-transform:uppercase;border-radius:12px;transition:opacity .2s,background .2s}
+@media (hover:hover){.ctl:not(:disabled):hover{background:var(--faint)}}
+.ctl:disabled{opacity:.25;cursor:default}
+.ctl:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (max-height:520px) and (orientation:landscape){
+  #game.active{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr}
+  #game .gh{grid-column:1/3;padding-bottom:2px}
+  #game .gh .iconbtn{width:40px;height:40px}
+  #game .controls{flex-direction:column;justify-content:center;gap:6px;padding:0 0 0 10px}
+}
+
+/* board svg */
+.gdot{fill:var(--dot)}
+.tick{fill:none;stroke:var(--muted);stroke-width:.03;opacity:.7}
+.arrow{cursor:pointer;outline:none}
+.arrow .body{fill:none;stroke:var(--ink);stroke-width:.07;stroke-linecap:round;stroke-linejoin:round;transition:stroke .25s,stroke-width .12s;pointer-events:none}
+.arrow .head{fill:var(--ink);stroke:var(--ink);stroke-width:.05;stroke-linejoin:round;transition:fill .25s,stroke .25s;pointer-events:none}
+.arrow .glow{fill:none;stroke:var(--ink);stroke-width:.55;stroke-linecap:round;stroke-linejoin:round;opacity:0;pointer-events:none}
+.arrow .hit{fill:none;stroke:transparent;stroke-width:.85;stroke-linecap:round;stroke-linejoin:round;pointer-events:stroke}
+.arrow.pressed .body{stroke-width:.105}
+.arrow.flash .body{stroke:var(--accent)}
+.arrow.flash .head{fill:var(--accent);stroke:var(--accent)}
+.arrow.hint .glow{animation:pulse 1.25s ease-in-out infinite}
+.arrow:focus-visible .glow{opacity:.22}
+.arrow.moving{pointer-events:none}
+.arrow.enter{animation:appear .55s ease backwards}
+@keyframes pulse{0%,100%{opacity:.03}50%{opacity:.2}}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+
+/* levels */
+.pagehead{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;flex:none}
+.pagehead h2{margin:0;text-align:center;font-weight:300;font-size:14px;letter-spacing:.3em;text-indent:.3em;text-transform:uppercase}
+.pagehead .cnt{text-align:right;font-size:12px;color:var(--muted);letter-spacing:.08em;padding-right:6px;font-variant-numeric:tabular-nums}
+#levelgrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:10px;align-content:start;padding:24px 4px;width:min(720px,100%);margin:0 auto}
+.lvl{position:relative;aspect-ratio:1;border:1px solid var(--faint);background:transparent;border-radius:50%;display:grid;place-items:center;font-size:15px;cursor:pointer;font-variant-numeric:tabular-nums;transition:border-color .2s,background .2s}
+@media (hover:hover){.lvl:not(:disabled):hover{border-color:var(--ink)}}
+.lvl.done{border-color:var(--ink)}
+.lvl.cur{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lvl:disabled{color:var(--muted);cursor:default;opacity:.6}
+.lvl .ck{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);width:12px;height:12px;stroke-width:2}
+.lvl .lk{width:16px;height:16px}
+.lvl.cur .ck{stroke:var(--bg)}
+
+/* overlays */
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:var(--panel);z-index:10;padding:20px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);overflow-y:auto}
+.overlay.open{display:flex;animation:fadeIn .35s ease both}
+.card{width:min(340px,100%);margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.card h3{margin:0 0 6px;font-weight:300;font-size:20px;letter-spacing:.3em;text-indent:.3em;text-transform:uppercase}
+.card .stats{display:flex;gap:34px;margin:6px 0 14px;font-variant-numeric:tabular-nums}
+.stat b{display:block;font-weight:300;font-size:30px}
+.stat span{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.note{color:var(--muted);font-size:12px;letter-spacing:.1em;margin:-6px 0 6px;min-height:1.2em}
+.seal{width:76px;height:76px;margin-bottom:6px}
+.seal circle{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:164;stroke-dashoffset:164;animation:draw .9s .1s ease forwards}
+.seal path{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:draw .5s .7s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 0;border-bottom:1px solid var(--faint);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.switch{width:46px;height:26px;border-radius:999px;border:1px solid var(--ink);background:transparent;position:relative;cursor:pointer;padding:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.switch[aria-checked="true"]{background:var(--ink)}
+.switch[aria-checked="true"]::after{transform:translateX(20px);background:var(--bg)}
+.card .stack{width:100%;margin-top:12px}
+
+/* rewards: coins · stars · achievements (same ink-on-paper language as the rest of the game) */
+.pagehead .cnt{justify-self:end;white-space:nowrap}   /* was wrapping "12 / 100" onto two lines */
+/* overlays: auto margins centre the card when it fits and let it scroll from the top when it does not (was clipped on short screens) */
+.overlay{align-items:flex-start}
+#menu{justify-content:flex-start;overflow-y:auto}
+#menu .hero{margin-top:auto}
+#menu .tiles{margin-bottom:auto}
+/* gold: used only for rewards (stars, coins, hint highlight) */
+.coin-ico{filter:drop-shadow(0 .5px .5px rgba(90,55,5,.35));display:inline-block;width:1.1em;height:1.1em;flex:none;vertical-align:-.18em;margin-right:.3em}
+.star{width:34px;height:34px;overflow:visible;flex:none}
+.star .b{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-linejoin:round;opacity:.5}
+.star .g{fill:#fff;opacity:0}
+.star.on .b{fill:url(#gold);stroke:#a9741a;stroke-width:.8;opacity:1}
+.star.on .g{opacity:.6;animation:shine 3.6s ease-in-out infinite}
+.stars .star.on{filter:drop-shadow(0 0 3px rgba(226,168,48,.5));animation:starIn .6s cubic-bezier(.2,.9,.3,1.35) backwards,glow 3.8s ease-in-out 1.4s infinite}
+@keyframes starIn{from{opacity:0;transform:scale(.3) rotate(-20deg)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 2px rgba(226,168,48,.3))}50%{filter:drop-shadow(0 0 6px rgba(226,168,48,.7))}}
+@keyframes shine{0%,100%{opacity:.25}50%{opacity:.75}}
+.lvl .ms{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);display:flex;gap:2px;pointer-events:none}
+.lvl .ms .star{width:11px;height:11px}
+.lvl .ms .star .g{display:none}
+.lvl .ms .star.off .b{stroke-width:1.6;opacity:.45}
+.overview{display:flex;flex-direction:column;gap:8px;width:min(420px,100%);margin:0 auto;flex:none}
+.ov-row{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4.5vw,26px);font-size:13px;letter-spacing:.05em;font-variant-numeric:tabular-nums}
+.ovi{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ovi b{font-weight:400}
+.ovi.coin b{font-weight:600;font-size:14px}
+.ovi .star{width:18px;height:18px}
+.ovi .coin-ico{width:17px;height:17px;margin:0}
+.ovi .tg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+.ovi small{color:var(--muted);font-size:11px}
+.ov-ach{position:relative;width:38px;height:38px;margin:-6px -4px -6px 0;border:1px solid var(--faint)}
+#menu .overview{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));width:auto;max-width:420px}
+#levels .overview{margin-top:8px}
+@media (max-height:760px){#menu{padding-top:60px}#menu .hero{margin-bottom:18px;width:min(140px,36vw)}#menu .tag{margin:10px 0 22px}}
+.dot{position:absolute;top:9px;right:12px;width:10px;height:10px;border-radius:50%;background:#2f7bf6;box-shadow:0 0 0 2px var(--bg)}
+.dot.sm{top:3px;right:3px;width:9px;height:9px}
+.dot[hidden]{display:none}
+.tiles{display:flex;gap:12px;width:min(340px,90vw);margin:22px auto 0;flex:none}
+.tile{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:13px 6px 11px;border:1px solid var(--ink);border-radius:20px;background:transparent;color:var(--ink);cursor:pointer;font:inherit;transition:background .2s ease,transform .15s ease}
+.tile:active{transform:scale(.98)}
+.tile .ico{width:22px;height:22px}
+.tile b{font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.tile small{font-size:11px;color:var(--muted);letter-spacing:.05em;font-variant-numeric:tabular-nums;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.ready{border-color:#c58a14}
+.tile.ready .ico{color:#b9780f}
+.tile.glow{box-shadow:0 0 0 1px rgba(226,168,48,.25),0 0 12px rgba(226,168,48,.32);animation:tglow 4s ease-in-out infinite}
+@keyframes tglow{0%,100%{box-shadow:0 0 0 1px rgba(226,168,48,.2),0 0 8px rgba(226,168,48,.22)}50%{box-shadow:0 0 0 1px rgba(226,168,48,.4),0 0 16px rgba(226,168,48,.45)}}
+.gh .econ{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:3px;font-size:11px;letter-spacing:.05em;color:var(--muted);font-variant-numeric:tabular-nums;min-height:15px}
+.econ .ec{display:inline-flex;align-items:center;gap:4px}
+.econ .bal b{font-weight:600;color:var(--ink)}
+.econ .coin-ico{width:13px;height:13px;margin:0}
+.econ .gain{color:#a9741a;font-weight:600}
+.econ .stars{gap:1px}
+.econ .hc .ico{width:12px;height:12px}
+.econ .hc b{font-weight:400}
+.econ .hc.edge{color:var(--ink)}
+.econ .hc.over{color:#b3412f}
+.econ .star{width:11px;height:11px}
+.econ .star .g{display:none}
+.daystrip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;width:100%}
+.dday{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 0 6px;border:1px solid var(--faint);border-radius:12px;color:var(--muted);font-size:10px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.dday .ico{width:18px;height:18px}
+.dday.got{color:#b9780f}
+.dday.cur{border-color:var(--ink)}
+.dday.done{border-color:#b9780f}
+.dday.done::after{content:'';position:absolute;top:3px;right:4px;width:6px;height:6px;border-radius:50%;background:#b9780f}
+.dday.pop{animation:starIn .6s cubic-bezier(.2,.9,.3,1.35)}
+.dtoday{display:flex;flex-direction:column;gap:4px;text-align:center}
+.dtoday b{font-weight:400;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.dtoday span{font-size:12px;color:var(--muted);letter-spacing:.04em;line-height:1.4}
+.note.small{font-size:10px;line-height:1.5;margin-top:-6px}
+.up-head{grid-column:1/-1;margin-top:18px;padding-top:16px;border-top:1px solid var(--faint);text-align:center}
+.up-head b{display:block;font-weight:400;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+.up-head span{display:block;margin-top:6px;font-size:11px;color:var(--muted);letter-spacing:.04em;opacity:.85}
+.lvl.soon{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;border-style:dashed;cursor:default;color:var(--muted);opacity:.6}
+.lvl.soon small{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase}
+.claimbtn{height:34px;padding:0 16px;border:1px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--bg);font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.claimbtn:disabled{opacity:.5;cursor:default}
+.claimall{display:block;margin:8px auto 0;height:34px;padding:0 18px;border:1px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.claimall[hidden]{display:none}
+.ach.claimed .mk{border-color:#b9780f;color:#b9780f}
+.ach.claimable .mk{border-color:var(--ink);color:var(--ink);animation:ringp 2.6s ease-in-out infinite}
+@keyframes ringp{0%,100%{box-shadow:0 0 0 0 rgba(47,123,246,0)}50%{box-shadow:0 0 0 4px rgba(47,123,246,.18)}}
+.ach .cl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#a9741a;margin-top:6px}
+.ctl .lbl{display:inline-flex;align-items:center}
+.hp{display:inline-flex;align-items:center;margin-left:6px;color:var(--muted);letter-spacing:.04em}
+.hp .coin-ico{width:11px;height:11px;margin:0 2px 0 0}
+.ctl.poor .hp{opacity:.45}
+.ctl.shake{animation:shake .35s ease}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.arrow.hint .glow{stroke:#e0a82e;animation:hintpulse 1.1s ease-in-out infinite}
+.arrow.hint .body{stroke:#c58a14}
+.arrow.hint .head{fill:#c58a14;stroke:#c58a14}
+@keyframes hintpulse{0%,100%{opacity:.12}50%{opacity:.5}}
+.rules{flex:none;width:min(560px,100%);margin:4px auto 0;padding:0 4px;font-size:12px;color:var(--muted);letter-spacing:.04em}
+.rules summary{cursor:pointer;list-style:none;padding:8px 0;text-align:center;letter-spacing:.14em;text-transform:uppercase;font-size:10px}
+.rules summary::-webkit-details-marker{display:none}
+.rules[open] summary{color:var(--ink)}
+.rules p{margin:6px 0;line-height:1.5}
+.rules b{font-weight:400;color:var(--ink);letter-spacing:.1em}
+.rwd{display:flex;flex-direction:column;align-items:center;gap:8px;margin:-2px 0 2px}
+.rwd[hidden],.rwd .goal[hidden]{display:none}
+.stars{display:flex;gap:12px}
+#oc-coins{font-size:15px;color:var(--ink);letter-spacing:.08em}
+#oc-coins .gain{font-weight:600}
+.rwd .line{font-size:12px;letter-spacing:.1em;color:var(--muted);font-variant-numeric:tabular-nums}
+.rwd .line b{font-weight:400;color:var(--ink)}
+.rwd .goal{font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.newach{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.newach li{animation:appear .5s .9s ease backwards}
+.newach b{font-weight:400;color:var(--muted);margin-left:.4em}
+.toast{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translate(-50%,-6px);width:max-content;max-width:calc(100vw - 32px);z-index:40;padding:9px 18px;border:1px solid var(--ink);border-radius:999px;background:var(--bg);color:var(--ink);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-align:center;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-height:520px){
+  .card{gap:8px}.card h3{margin:0}.seal{width:40px;height:40px;margin-bottom:0}.card .stats{margin:0 0 2px;gap:28px}.stat b{font-size:22px}
+  .card .stack{margin-top:4px;gap:8px;flex-direction:row;flex-wrap:wrap;justify-content:center;width:100%}.card .stack .btn{flex:1 1 30%;padding:0 12px;min-height:40px}
+  .rwd{gap:5px}.stars .star{width:22px;height:22px}
+}
+.achsum{display:flex;justify-content:center;gap:28px;padding:14px 0 2px;font-size:13px;letter-spacing:.06em;flex:none;font-variant-numeric:tabular-nums}
+.achsum span{display:inline-flex;align-items:center;gap:6px}
+.achsum .star{width:18px;height:18px}
+.achsum .coin-ico{width:17px;height:17px;margin:0}
+.ach .rw .star{width:22px;height:22px}
+#achlist{flex:1;overflow:auto;width:min(560px,100%);margin:0 auto;padding:6px 4px 24px}
+.ach-grp{margin:20px 0 2px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+.ach{display:grid;grid-template-columns:38px 1fr auto;gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--faint)}
+.ach .mk{width:36px;height:36px;border:1px solid var(--faint);border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.ach .mk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ach h4{margin:2px 0 0;font-weight:400;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.ach.locked h4{color:var(--muted)}
+.ach p{margin:4px 0 0;font-size:12px;color:var(--muted);letter-spacing:.04em}
+.ach .bar{height:1px;background:var(--faint);margin-top:10px;position:relative}
+.ach .bar i{display:block;height:100%;background:var(--ink)}
+.ach .rw{font-size:12px;letter-spacing:.08em;white-space:nowrap;margin-top:3px;color:var(--ink)}
+.ach.locked .rw{color:var(--muted)}
+
+/* short (landscape) screens: the coin row moves beside the title instead of adding a line, so the board keeps its full size */
+@media (max-height:520px){
+  .gh{position:relative}
+  .gh .econ{position:absolute;right:58px;top:0;bottom:0;margin:0;min-height:0}
+  .gh .econ .stars{display:none}
+  .gh .econ{gap:8px}
+}
+
+.credit{flex:none;align-self:flex-end;margin:14px 0 0;font-size:10px;letter-spacing:.08em;color:var(--muted);opacity:.85;white-space:nowrap}
+#menu .credit{margin-top:14px}
+@media (max-height:520px){#menu .hero{display:none}#menu{padding-top:48px}}
+/* reduced motion */
+.rm *,.rm *::before,.rm *::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+@media (prefers-reduced-motion:reduce){html:not(.motion-ok) *,html:not(.motion-ok) *::before,html:not(.motion-ok) *::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".38" stop-color="#f4c534"/><stop offset=".72" stop-color="#d89a17"/><stop offset="1" stop-color="#b9780f"/></linearGradient>
+<linearGradient id="coinEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#d9a21c"/><stop offset="1" stop-color="#7d4f08"/></linearGradient>
+<radialGradient id="coinFace" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="#ffe98a"/><stop offset=".55" stop-color="#f2b92e"/><stop offset="1" stop-color="#c88a10"/></radialGradient>
+<linearGradient id="coinWell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bd8212"/><stop offset="1" stop-color="#ffe27a"/></linearGradient>
+<linearGradient id="coinCut" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#734a07"/><stop offset="1" stop-color="#a86f0e"/></linearGradient>
+<symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.2" fill="url(#coinEdge)"/><circle cx="12" cy="12" r="9.6" fill="url(#coinFace)"/><circle cx="12" cy="12" r="7.7" fill="url(#coinWell)"/><path d="M4.6 8A8 8 0 0111 4.3" fill="none" stroke="#fff9d8" stroke-opacity=".85" stroke-width=".9" stroke-linecap="round"/><path d="M6 10.8H12.4V8.3L17.8 12L12.4 15.7V13.2H6Z" fill="#fff4bf" fill-opacity=".9" transform="translate(.55 .6)"/><path d="M6 10.8H12.4V8.3L17.8 12L12.4 15.7V13.2H6Z" fill="url(#coinCut)"/></symbol>
+</defs></svg>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- MENU -->
+<section id="menu" class="screen" aria-label="Main menu">
+  <div class="overview" aria-label="Progress overview">
+    <div class="ov-row">
+      <span class="ovi" title="Stars earned"><svg class="star on" viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M12 3.6l2.5 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.9 19.6l1-5.8L3.7 9.7l5.8-.8z"/><path class="g" d="M11.5 6.1l.9 2-2.7.5z"/></svg><b data-ov="stars">0/300</b><span class="sr"> stars</span></span>
+      <span class="ovi coin" title="Coins"><svg class="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#coin"/></svg><b data-ov="coins">0</b><span class="sr"> coins</span></span>
+      <span class="ovi" title="Levels completed"><svg class="tg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg><b data-ov="levels">0/100</b><span class="sr"> levels completed</span></span>
+    </div>
+  </div>
+  <svg class="hero" viewBox="0 0 120 70" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 12H66"/><path d="M66 7.2L75 12L66 16.8Z" fill="currentColor"/>
+    <path d="M30 35H78Q86 35 86 43V50"/><path d="M81.2 50L86 59L90.8 50Z" fill="currentColor"/>
+    <path d="M112 62H82" opacity="0"/>
+    <path d="M52 58H14"/><path d="M14 53.2L5 58L14 62.8Z" fill="currentColor"/>
+    <path d="M96 10V30" opacity=".35"/><path d="M92 14L96 8L100 14" opacity=".35"/>
+  </svg>
+  <h1>ONE-WAY ESCAPE</h1>
+  <p class="tag">Easy, normal, hard. Then it gets brutal.</p>
+  <div class="stack">
+    <button class="btn primary" id="btn-continue" hidden>Continue</button>
+    <button class="btn" id="btn-play">Start at Level 1</button>
+    <button class="btn" id="btn-levels">Levels</button>
+    <button class="btn" id="btn-settings">Settings</button>
+  </div>
+  <div class="tiles">
+    <button class="tile" id="tile-ach" aria-label="Achievements"><span class="dot" data-dot="ach" hidden></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5.5a2.5 2.5 0 002.8 3.6M16 6h2.5a2.5 2.5 0 01-2.8 3.6M12 13v4M9 20h6M10 17h4"/></svg><b>Achievements</b><small id="tile-ach-sub">0 / 15</small></button>
+    <button class="tile" id="tile-daily" aria-label="Daily reward"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 4v4M16 4v4M9 15l2 2 4-4"/></svg><b>Daily Reward</b><small id="tile-daily-sub">Day 1</small></button>
+  </div>
+  <div class="credit">Developed by Shishir Dhakal</div>
+</section>
+
+<!-- LEVEL SELECT -->
+<section id="levels" class="screen" aria-label="Level selection">
+  <div class="pagehead">
+    <button class="iconbtn" id="lv-back" aria-label="Back to menu"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2>Levels</h2>
+    <div class="cnt" id="lv-count"></div>
+  </div>
+  <div class="overview" aria-label="Progress overview">
+    <div class="ov-row">
+      <span class="ovi" title="Stars earned"><svg class="star on" viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M12 3.6l2.5 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.9 19.6l1-5.8L3.7 9.7l5.8-.8z"/><path class="g" d="M11.5 6.1l.9 2-2.7.5z"/></svg><b data-ov="stars">0/300</b><span class="sr"> stars</span></span>
+      <span class="ovi coin" title="Coins"><svg class="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#coin"/></svg><b data-ov="coins">0</b><span class="sr"> coins</span></span>
+      <span class="ovi" title="Levels completed"><svg class="tg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg><b data-ov="levels">0/100</b><span class="sr"> levels completed</span></span><button class="iconbtn ov-ach" id="lv-ach" aria-label="Achievements" title="Achievements"><span class="dot sm" data-dot="ach" hidden></span><svg class="ico" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5.5a2.5 2.5 0 002.8 3.6M16 6h2.5a2.5 2.5 0 01-2.8 3.6M12 13v4M9 20h6M10 17h4"/></svg></button>
+    </div>
+  </div>
+  <div id="levelgrid" role="list"></div>
+</section>
+
+<!-- ACHIEVEMENTS -->
+<section id="ach" class="screen" aria-label="Achievements">
+  <div class="pagehead">
+    <button class="iconbtn" id="ach-back" aria-label="Back to menu"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2>Achievements</h2>
+    <div class="cnt" id="ach-count"></div>
+  </div>
+  <div class="achsum" id="ach-sum"></div>
+  <button class="claimall" id="ach-claimall" hidden>Claim all</button>
+  <details class="rules"><summary>How stars &amp; coins work</summary><div id="rules-body"></div></details>
+  <div id="achlist" role="list"></div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen" aria-label="Game">
+  <header class="gh">
+    <button class="iconbtn" id="g-back" aria-label="Level selection"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="mid"><div class="lv" id="g-level">Level 1</div><div class="sub" id="g-sub"></div><div class="econ" id="g-econ" role="group"></div></div>
+    <button class="iconbtn" id="g-pause" aria-label="Pause"><svg class="ico" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+    <div class="progress" aria-hidden="true"><i id="g-prog"></i></div>
+  </header>
+  <div id="stage"><svg id="board" role="group" aria-label="Puzzle board"></svg>
+    <div class="zoomctl" id="zoomctl" hidden>
+      <button class="iconbtn" id="z-in" aria-label="Zoom in"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="iconbtn" id="z-out" aria-label="Zoom out"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button class="iconbtn" id="z-fit" aria-label="Fit whole board"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="ctl" id="c-undo"><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg><span class="lbl">Undo<span class="hp"><svg class="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#coin"/></svg><b id="up-price">5</b></span></span></button>
+    <button class="ctl" id="c-restart"><svg class="ico" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.7-6"/><path d="M20 4v5h-5"/></svg>Restart</button>
+    <button class="ctl" id="c-hint"><svg class="ico" viewBox="0 0 24 24"><path d="M9.5 17.5h5M10.5 21h3"/><path d="M12 3a6 6 0 00-3.6 10.8c.7.5 1.1 1.2 1.1 2h5c0-.8.4-1.5 1.1-2A6 6 0 0012 3z"/></svg><span class="lbl">Hint<span class="hp"><svg class="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#coin"/></svg><b id="hp-price">15</b></span></span></button>
+  </div>
+</section>
+
+<!-- COMPLETE -->
+<div id="ov-complete" class="overlay" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+  <div class="card">
+    <svg class="seal" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26"/><path d="M19 31l8 8 15-17"/></svg>
+    <h3 id="oc-title">Level Cleared!</h3>
+    <div class="note" id="oc-lv" style="margin:-8px 0 2px"></div>
+    <div class="stats"><div class="stat"><b id="oc-moves">0</b><span>Moves</span></div><div class="stat"><b id="oc-blocked">0</b><span>Blocked</span></div></div>
+    <div class="rwd" id="oc-rwd" hidden>
+      <div class="stars" id="oc-stars" role="img"></div>
+      <div class="line" id="oc-coins"></div>
+      <div class="goal" id="oc-parts"></div>
+      <div class="goal" id="oc-goal" hidden></div>
+      <ul class="newach" id="oc-ach"></ul>
+      <div class="goal" id="oc-save" hidden>Couldn't save on this device</div>
+    </div>
+    <div class="note" id="oc-note"></div>
+    <div class="stack">
+      <button class="btn primary" id="oc-next">Continue</button>
+      <button class="btn" id="oc-replay">Replay</button>
+      <button class="btn" id="oc-levels">Levels</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE -->
+<div id="ov-pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="op-title">
+  <div class="card">
+    <h3 id="op-title">Paused</h3>
+    <div class="stack">
+      <button class="btn primary" id="op-resume">Resume</button>
+      <button class="btn" id="op-restart">Restart</button>
+      <button class="btn" id="op-settings">Settings</button>
+      <button class="btn" id="op-levels">Levels</button>
+      <button class="btn" id="op-menu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- DAILY REWARD -->
+<div id="ov-daily" class="overlay" role="dialog" aria-modal="true" aria-labelledby="od-title">
+  <div class="card">
+    <h3 id="od-title">Daily Reward</h3>
+    <div class="daystrip" id="od-strip"></div>
+    <div class="dtoday"><b id="od-name"></b><span id="od-desc"></span></div>
+    <div class="line" id="od-meta" style="font-size:12px;letter-spacing:.1em;color:var(--muted)"></div>
+    <div class="note" id="od-msg" aria-live="polite"></div>
+    <div class="stack">
+      <button class="btn primary" id="od-claim">Claim reward</button>
+      <button class="btn" id="od-close">Close</button>
+    </div>
+    <div class="note small">Cosmetic only: stamps never add coins, hints or any advantage.</div>
+    <div class="note small">This game works offline, so the date comes from your device clock. If the clock is set back, claims pause until it catches up.</div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="ov-settings" class="overlay" role="dialog" aria-modal="true" aria-labelledby="os-title">
+  <div class="card">
+    <h3 id="os-title">Settings</h3>
+    <div class="row"><span id="lb-sound">Sound</span><button class="switch" id="sw-sound" role="switch" aria-labelledby="lb-sound" aria-checked="true"></button></div>
+    <div class="row"><span id="lb-dark">Dark theme</span><button class="switch" id="sw-dark" role="switch" aria-labelledby="lb-dark" aria-checked="false"></button></div>
+    <div class="row"><span id="lb-motion">Reduce motion</span><button class="switch" id="sw-motion" role="switch" aria-labelledby="lb-motion" aria-checked="false"></button></div>
+    <div class="stack">
+      <button class="btn" id="os-reset">Reset progress</button>
+      <button class="btn primary" id="os-close">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   1. STORAGE & SETTINGS  (storage failures never block play)
+   ===================================================================== */
+const KEY = 'one-way-escape:v1';
+const store = {
+  read() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
+  write(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; } }
+};
+const save = { done: {}, firstClear: {}, sound: true, theme: (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light', reduce: null };
+(function loadSave() {
+  const s = store.read();
+  if (!s || typeof s !== 'object') return;
+  if (s.done && typeof s.done === 'object') {
+    for (const k of Object.keys(s.done)) {
+      const v = s.done[k];
+      if (/^\d+$/.test(k) && v && Number.isFinite(v.moves) && Number.isFinite(v.blocked)) save.done[k] = { moves: v.moves, blocked: v.blocked };
+    }
+  }
+  /* first-clear status per level. Levels completed before this field existed already had their first clear (value 0). */
+  if (s.firstClear && typeof s.firstClear === 'object' && !Array.isArray(s.firstClear)) {
+    for (const k of Object.keys(s.firstClear)) if (/^\d+$/.test(k) && Number.isFinite(s.firstClear[k]) && s.firstClear[k] >= 0) save.firstClear[k] = s.firstClear[k];
+  }
+  for (const k of Object.keys(save.done)) if (save.firstClear[k] === undefined) save.firstClear[k] = 0;
+  if (typeof s.sound === 'boolean') save.sound = s.sound;
+  if (s.theme === 'dark' || s.theme === 'light') save.theme = s.theme;
+  if (typeof s.reduce === 'boolean') save.reduce = s.reduce;
+  if (s.rewards && typeof s.rewards === 'object' && !Array.isArray(s.rewards)) save.rewards = s.rewards;
+  if (Number.isInteger(s.last) && s.last >= 1) save.last = s.last;   // last level started (validated where used)   // reward data lives inside the same save object
+})();
+const persist = () => store.write(save);
+
+const LEGACY_RKEY = 'one-way-escape:rewards:v1';   // written by the previous build; adopted into the main save once, then removed
+const rstore = {   // reward data is a "rewards" field of the existing save object: one key, one atomic write with level progress
+  read() { const s = store.read(); return s && typeof s === 'object' && s.rewards && typeof s.rewards === 'object' ? s.rewards : (save.rewards || null); },
+  write(o) { save.rewards = o; return persist(); }
+};
+
+const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const reduceMotion = () => save.reduce === null ? mq.matches : save.reduce;
+function applyTheme() {
+  document.documentElement.dataset.theme = save.theme;
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = save.theme === 'dark' ? '#131312' : '#fbfaf7';
+}
+function applyMotion() {
+  const root = document.documentElement;
+  root.classList.toggle('rm', reduceMotion());
+  root.classList.toggle('motion-ok', save.reduce === false);
+}
+
+/* =====================================================================
+   2. AUDIO  (optional, subtle, Web Audio)
+   ===================================================================== */
+const Snd = {
+  ctx: null,
+  ensure() {
+    if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; } }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  tone(freq, dur, type = 'sine', gain = 0.05, delay = 0, to = 0) {
+    if (!save.sound) return;
+    const c = this.ensure(); if (!c) return;
+    const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+  },
+  tap()     { this.tone(560, 0.05, 'sine', 0.035); },
+  escape()  { this.tone(420, 0.2, 'sine', 0.045, 0, 880); },
+  blocked() { this.tone(150, 0.12, 'triangle', 0.06, 0, 110); },
+  hint()    { this.tone(660, 0.14, 'sine', 0.035); this.tone(880, 0.16, 'sine', 0.03, 0.09); },
+  undo()    { this.tone(520, 0.1, 'sine', 0.03, 0, 380); },
+  win()     { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.5, 'sine', 0.04, i * 0.11)); }
+};
+
+/* =====================================================================
+   2b. MILESTONE VICTORY SOUNDS  (meme-chaos, one theme per 10 levels)
+   Original sounds synthesized with the Web Audio API: no audio files, no network, nothing to license,
+   works offline and inside an Android Capacitor WebView. Only the first clear of a level plays one.
+   To add a theme: append an entry to THEMES. Level groups beyond the last theme reuse them in rotation.
+   ===================================================================== */
+const Milestone = (() => {
+  const GROUP_SIZE = 10, LEVEL = 0.4;                                   // LEVEL: master volume of the theme (existing blips stay quiet)
+  const themeIndexFor = n => Math.floor((n - 1) / GROUP_SIZE);          // 1-10 -> 0, 11-20 -> 1, 21-30 -> 2 ...
+  const rngOf = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+  /** Output chain: bus -> compressor -> master -> soft limiter -> destination (can never clip). */
+  function chain(c) {
+    const bus = c.createGain();
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.knee.value = 10; comp.ratio.value = 10; comp.attack.value = 0.003; comp.release.value = 0.18;
+    const master = c.createGain(); master.gain.value = LEVEL;
+    const lim = c.createWaveShaper(), cv = new Float32Array(1025);
+    for (let i = 0; i < cv.length; i++) cv[i] = Math.tanh((i / 512 - 1) * 1.6) / Math.tanh(1.6);
+    lim.curve = cv;
+    bus.connect(comp); comp.connect(master); master.connect(lim); lim.connect(c.destination);
+    return { bus, master };
+  }
+
+  /** Synth kit: every voice schedules its own oscillators / noise on context `c`, starting at time t. */
+  function makeKit(c, bus, seed) {
+    const R = rngOf(seed), srcs = [];
+    let dest = bus, noiseBuffer = null, send = null;
+    const noiseBuf = () => {
+      if (!noiseBuffer) { noiseBuffer = c.createBuffer(1, Math.floor(c.sampleRate * 2), c.sampleRate); const d = noiseBuffer.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; }
+      return noiseBuffer;
+    };
+    const run = (n, t, dur) => { n.start(t); n.stop(t + dur); srcs.push(n); };
+    const env = (g, t, atk, dur, rel, peak) => {
+      const a = Math.min(atk, dur * 0.95), r = Math.max(0.001, Math.min(rel, dur - a));
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a);
+      g.gain.setValueAtTime(peak, t + dur - r); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    };
+    const osc = (type, f, t, dur, peak, o) => {
+      o = o || {};
+      const n = c.createOscillator(), g = c.createGain(); n.type = type;
+      if (o.from) { n.frequency.setValueAtTime(o.from, t); n.frequency.exponentialRampToValueAtTime(f, t + (o.rampT || 0.05)); } else n.frequency.setValueAtTime(f, t);
+      if (o.to) n.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+      if (o.det) n.detune.value = o.det;
+      if (o.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(n.frequency); run(l, t, dur + 0.05); }
+      env(g, t, o.atk === undefined ? 0.008 : o.atk, dur, o.rel === undefined ? Math.min(0.12, dur * 0.5) : o.rel, peak);
+      let head = n;
+      if (o.lp) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = o.q || 0.7; fl.frequency.setValueAtTime(o.lp, t); if (o.lpTo) fl.frequency.exponentialRampToValueAtTime(o.lpTo, t + dur); n.connect(fl); head = fl; }
+      head.connect(g); g.connect(o.dest || dest); run(n, t, dur + 0.05);
+    };
+    const noise = (t, dur, peak, o) => {
+      o = o || {};
+      const n = c.createBufferSource(); n.buffer = noiseBuf(); n.loop = true;
+      const f = c.createBiquadFilter(); f.type = o.type || 'bandpass'; f.Q.value = o.q || 0.8; f.frequency.setValueAtTime(o.f0 || 1000, t);
+      if (o.path) o.path.forEach(p => f.frequency.linearRampToValueAtTime(p[1], t + p[0])); else if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + dur);
+      const g = c.createGain(); env(g, t, o.atk === undefined ? 0.005 : o.atk, dur, o.rel === undefined ? dur * 0.6 : o.rel, peak);
+      n.connect(f); f.connect(g); g.connect(o.dest || dest);
+      n.start(t, R() * 1.5); n.stop(t + dur + 0.05); srcs.push(n);
+    };
+    /* ---- voices ---- */
+    const V = {
+      kick: (t, g = 0.9) => { osc('sine', 160, t, 0.28, g, { to: 42, atk: 0.002, rel: 0.2 }); noise(t, 0.03, g * 0.25, { type: 'highpass', f0: 3000, atk: 0.001, rel: 0.02 }); },
+      boom: (t, g = 1) => { osc('sine', 95, t, 1.0, g, { to: 30, atk: 0.003, rel: 0.85 }); noise(t, 0.35, g * 0.45, { type: 'lowpass', f0: 600, f1: 90, atk: 0.002 }); },
+      snare: (t, g = 0.6) => { noise(t, 0.18, g, { type: 'bandpass', f0: 2200, q: 0.6, atk: 0.001 }); osc('triangle', 200, t, 0.1, g * 0.6, { to: 120, atk: 0.001 }); },
+      hat: (t, g = 0.25) => noise(t, 0.05, g, { type: 'highpass', f0: 7500, atk: 0.001, rel: 0.04 }),
+      clap: (t, g = 0.5) => { for (let i = 0; i < 3; i++) noise(t + i * 0.012, 0.05 + (i === 2 ? 0.1 : 0), g, { type: 'bandpass', f0: 1500, q: 1.2, atk: 0.001 }); },
+      tom: (t, f, g = 0.6) => osc('sine', f, t, 0.3, g, { to: f * 0.6, atk: 0.002, rel: 0.25 }),
+      crash: (t, dur = 1.0, g = 0.4) => noise(t, dur, g, { type: 'highpass', f0: 5000, atk: 0.002, rel: dur * 0.9 }),
+      horn: (t, dur, f, g = 0.35) => { [f, f * 1.26, f * 1.5].forEach((ff, i) => osc('sawtooth', ff, t, dur, g * (i === 0 ? 1 : 0.7), { from: ff * 0.94, rampT: 0.05, det: (i - 1) * 9, lp: 2600, lpTo: 1800, atk: 0.012, rel: 0.1 })); },
+      scratch: (t, dur = 0.4, g = 0.5) => { noise(t, dur, g, { type: 'bandpass', q: 2.5, f0: 500, path: [[0.12, 3500], [0.22, 400], [0.34, 3000], [dur, 300]], atk: 0.01, rel: 0.05 }); osc('sawtooth', 300, t, dur, g * 0.3, { to: 90, lp: 2000, atk: 0.01, rel: 0.05 }); },
+      trombone: (t, notes, g = 0.4) => { let tt = t; notes.forEach(([f, d], i) => { osc('sawtooth', f, tt, d, g, { to: f * (i === notes.length - 1 ? 0.9 : 0.97), vib: [5.5, f * 0.012], lp: 1100, lpTo: 700, atk: 0.04, rel: 0.08 }); tt += d + 0.02; }); return tt - t; },
+      squeak: (t, f = 1500, g = 0.3) => { osc('triangle', f, t, 0.07, g, { to: f * 1.7, atk: 0.004, rel: 0.03 }); osc('triangle', f * 1.7, t + 0.07, 0.06, g, { to: f * 1.25, atk: 0.004, rel: 0.04 }); },
+      boing: (t, f = 380, g = 0.45) => osc('sine', f, t, 0.55, g, { to: f * 0.55, vib: [24, f * 0.18], atk: 0.005, rel: 0.45 }),
+      slide: (t, f0, f1, dur, g = 0.3) => osc('sine', f0, t, dur, g, { to: f1, vib: [6.5, f0 * 0.015], atk: 0.02, rel: 0.1 }),
+      laugh: (t, n = 5, f = 430, g = 0.4) => { for (let i = 0; i < n; i++) osc('sawtooth', f * (1 - i * 0.045), t + i * 0.14, 0.1, g * (1 - i * 0.07), { to: f * (1 - i * 0.045) * 0.8, lp: 1500, atk: 0.006, rel: 0.07 }); },
+      bell: (t, f, dur = 1.2, g = 0.3) => { [[1, 1], [2.76, 0.5], [5.4, 0.25], [8.93, 0.12]].forEach(([m, a]) => osc('sine', f * m, t, dur / Math.pow(m, 0.3), g * a, { atk: 0.002, rel: dur * 0.8 })); },
+      coin: (t, g = 0.22) => { osc('square', 1319, t, 0.07, g, { lp: 6000, atk: 0.002 }); osc('square', 1760, t + 0.07, 0.35, g, { lp: 6000, atk: 0.002, rel: 0.3 }); },
+      riser: (t, dur, g = 0.35) => { noise(t, dur, g, { type: 'highpass', f0: 500, f1: 9000, atk: dur * 0.9, rel: 0.05 }); osc('sawtooth', 180, t, dur, g * 0.5, { to: 2400, lp: 3000, atk: dur * 0.9, rel: 0.05 }); },
+      wub: (t, dur, f = 55, g = 0.55) => {
+        const n = c.createOscillator(), fl = c.createBiquadFilter(), g1 = c.createGain(), l = c.createOscillator(), lg = c.createGain();
+        n.type = 'sawtooth'; n.frequency.value = f; fl.type = 'lowpass'; fl.Q.value = 8; fl.frequency.value = 500; l.frequency.value = 4; lg.gain.value = 420;
+        l.connect(lg); lg.connect(fl.frequency); env(g1, t, 0.01, dur, 0.1, g); n.connect(fl); fl.connect(g1); g1.connect(dest); run(n, t, dur + 0.05); run(l, t, dur + 0.05);
+        osc('sine', f, t, dur, g * 0.7, { atk: 0.01, rel: 0.1 });
+      },
+      choir: (t, dur, f, g = 0.18) => { [1, 2, 3, 4].forEach((m, i) => osc('sine', f * m, t, dur, g / (i + 1), { vib: [5, f * m * 0.006], atk: dur * 0.4, rel: dur * 0.3 })); osc('sawtooth', f, t, dur, g * 0.5, { lp: 1000, atk: dur * 0.4, rel: dur * 0.3, vib: [5, f * 0.006] }); },
+      brass: (t, dur, f, g = 0.3) => { [-8, 0, 8].forEach(d => osc('sawtooth', f, t, dur, g * 0.6, { det: d, lp: 900, lpTo: 3200, atk: 0.03, rel: Math.min(0.3, dur * 0.5) })); },
+      pop: (t, g = 0.35) => { noise(t, 0.12, g, { type: 'highpass', f0: 2500, atk: 0.001, rel: 0.1 }); noise(t, 0.05, g, { type: 'lowpass', f0: 900, atk: 0.001 }); },
+      explosion: (t, dur = 1.4, g = 0.8) => { noise(t, dur, g, { type: 'lowpass', f0: 4000, f1: 70, atk: 0.003, rel: dur * 0.8 }); osc('sine', 80, t, dur, g * 0.9, { to: 28, atk: 0.003, rel: dur * 0.8 }); },
+      siren: (t, g = 0.22) => { osc('sawtooth', 600, t, 0.5, g, { to: 1100, lp: 2500, atk: 0.02, rel: 0.02 }); osc('sawtooth', 1100, t + 0.5, 0.5, g, { to: 600, lp: 2500, atk: 0.02, rel: 0.08 }); },
+      timp: (t, f = 90, g = 0.5) => { osc('sine', f * 1.4, t, 0.5, g, { to: f, atk: 0.003, rel: 0.4 }); noise(t, 0.04, g * 0.3, { type: 'lowpass', f0: 800, atk: 0.001 }); },
+      bonk: (t, g = 0.5) => { osc('sine', 900, t, 0.09, g, { to: 520, atk: 0.001, rel: 0.07 }); osc('triangle', 450, t, 0.09, g * 0.5, { atk: 0.001 }); },
+      tick: (t, g = 0.3) => osc('square', 1800, t, 0.02, g, { lp: 4000, atk: 0.001, rel: 0.015 }),
+      kazoo: (t, f, dur, g = 0.28) => osc('sawtooth', f, t, dur, g, { vib: [8, f * 0.015], lp: 2600, atk: 0.01, rel: 0.05 })
+    };
+    /** Echo (feedback delay) used by the biggest themes: voices created inside wet() are sent through it. */
+    const wet = fn => {
+      if (!send) {
+        send = c.createGain(); send.gain.value = 0.5;
+        const dl = c.createDelay(0.5), fb = c.createGain(), lp = c.createBiquadFilter();
+        dl.delayTime.value = 0.21; fb.gain.value = 0.3; lp.type = 'lowpass'; lp.frequency.value = 2200;
+        send.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(bus);
+      }
+      const keep = dest; dest = send; try { fn(); } finally { dest = keep; }
+    };
+    return { V, osc, noise, wet, R, srcs };
+  }
+
+  const THEMES = [
+    { name: 'Airhorn Party', seed: 7919, build(k, t) { const V = k.V;
+      V.horn(t, 0.3, 466); V.horn(t + 0.38, 0.3, 523); V.horn(t + 0.76, 0.75, 622); V.boom(t + 0.76, 0.9);
+      for (let i = 0; i < 8; i++) V.hat(t + i * 0.095, 0.2);
+      k.noise(t + 0.9, 2.6, 0.12, { type: 'bandpass', f0: 1500, q: 0.5, atk: 1.2, rel: 1.0 });
+      V.scratch(t + 1.7, 0.4);
+      for (let i = 0; i < 4; i++) { const b = t + 2.15 + i * 0.3; V.kick(b, 0.8); if (i % 2) V.clap(b, 0.5); V.hat(b + 0.15, 0.2); }
+      V.horn(t + 3.35, 0.55, 622, 0.4); V.horn(t + 3.35, 0.55, 932, 0.3); V.boom(t + 3.35, 0.9);
+      return 3.95; } },
+    { name: 'Plot Twist', seed: 15838, build(k, t) { const V = k.V;
+      [261.6, 329.6, 392, 523.3].forEach((f, i) => V.kazoo(t + i * 0.13, f, 0.14, 0.25));
+      V.scratch(t + 0.75, 0.45); V.tick(t + 1.4, 0.15); V.tick(t + 1.55, 0.15);
+      V.trombone(t + 1.7, [[311, 0.33], [294, 0.33], [277, 0.33], [262, 0.85]]);
+      V.tom(t + 3.55, 200); V.tom(t + 3.68, 150); V.snare(t + 3.85); V.crash(t + 3.85, 0.5, 0.35);
+      V.laugh(t + 4.0, 3, 430);
+      return 4.55; } },
+    { name: 'Rubber Duck Rave', seed: 23757, build(k, t) { const V = k.V, B = 0.4615;
+      for (let i = 0; i < 8; i++) { const b = t + i * B; V.kick(b, 0.85); if (i % 2) V.clap(b, 0.45); V.hat(b + B / 2, 0.22); }
+      [1500, 1800, 1350, 2000, 1500, 1650, 1200, 2100].forEach((f, i) => V.squeak(t + i * B + B * 0.25, f));
+      V.slide(t + 1.85, 400, 1800, 0.5); V.boing(t + 2.7, 400);
+      V.squeak(t + 3.3, 1800, 0.35); V.squeak(t + 3.42, 2100, 0.35); V.squeak(t + 3.54, 2500, 0.35);
+      return 3.85; } },
+    { name: 'Dial-Up Victory', seed: 31676, build(k, t) { const V = k.V;
+      [1200, 2400, 1800, 2100, 1300, 2250, 1750, 2400, 1200, 1950].forEach((f, i) => k.osc('square', f, t + i * 0.1, 0.09, 0.14, { lp: 3500 }));
+      k.noise(t + 0.9, 0.8, 0.18, { type: 'bandpass', f0: 3000, q: 0.4, atk: 0.1, rel: 0.5 });
+      [261.6, 329.6, 392, 523.3, 659.3, 784, 1046.5].forEach((f, i) => k.osc('square', f, t + 1.8 + i * 0.09, 0.1, 0.2, { lp: 5000 }));
+      k.osc('square', 300, t + 2.5, 0.5, 0.2, { to: 1700, lp: 5000 });
+      V.bell(t + 3.0, 1568, 0.9, 0.3); for (let i = 0; i < 5; i++) V.coin(t + 3.1 + i * 0.12);
+      return 3.95; } },
+    { name: 'Bass Drop', seed: 39595, build(k, t) { const V = k.V, d = t + 1.8;
+      V.riser(t, 1.45); [0.6, 0.9, 1.15, 1.3, 1.4, 1.46].forEach(x => V.snare(t + x, 0.5));
+      V.boom(d, 1.0); V.horn(d, 0.35, 392, 0.3); V.wub(d, 1.9, 55);
+      for (let i = 0; i < 4; i++) { V.kick(d + i * 0.5, 0.9); V.hat(d + i * 0.5 + 0.25, 0.2); }
+      V.horn(d + 1.0, 0.3, 440, 0.3); V.horn(d + 1.5, 0.3, 523, 0.3);
+      V.crash(d + 1.9, 0.7, 0.4); V.boom(d + 1.9, 0.9);
+      return 4.6; } },
+    { name: 'Cartoon Chaos', seed: 47514, build(k, t) { const V = k.V;
+      V.boing(t, 380); V.slide(t + 0.55, 1800, 300, 0.5);
+      [523, 587, 659, 698, 784, 880, 988, 1047].forEach((f, i) => V.bell(t + 1.15 + i * 0.08, f, 0.35, 0.22));
+      V.crash(t + 1.95, 0.9, 0.45); V.bonk(t + 2.15); V.bonk(t + 2.4, 0.45); V.boing(t + 2.55, 520); V.squeak(t + 2.9);
+      V.laugh(t + 3.05, 5, 450);
+      return 3.9; } },
+    { name: 'Jackpot', seed: 55433, build(k, t) { const V = k.V; let tt = 0;
+      for (let i = 0; i < 14; i++) { V.tick(t + tt); tt += 0.14 - i * 0.007; }
+      for (let i = 0; i < 10; i++) V.coin(t + 1.3 + i * 0.07);
+      V.bell(t + 2.05, 2093, 1.2, 0.35); k.noise(t + 2.05, 0.08, 0.35, { type: 'highpass', f0: 3000 });
+      V.brass(t + 2.3, 0.7, 392, 0.3); V.brass(t + 2.3, 0.7, 523, 0.3);
+      for (let i = 0; i < 14; i++) V.coin(t + 2.4 + i * 0.1 + k.R() * 0.03, 0.18);
+      V.bell(t + 3.3, 1568, 0.7, 0.3);
+      return 4.05; } },
+    { name: 'Laugh Track', seed: 63352, build(k, t) { const V = k.V; let tt = 0;
+      [[392, 0.12], [392, 0.12], [440, 0.2], [392, 0.2], [523, 0.2], [494, 0.35]].forEach(([f, d]) => { V.kazoo(t + tt, f, d); tt += d + 0.03; });
+      V.laugh(t + 1.45, 6, 520); V.laugh(t + 2.4, 6, 380);
+      k.noise(t + 1.8, 1.9, 0.1, { type: 'bandpass', f0: 2500, q: 0.5, atk: 0.8, rel: 0.9 });
+      for (let i = 0; i < 36; i++) k.noise(t + 1.8 + k.R() * 1.8, 0.04, 0.12, { type: 'bandpass', f0: 2200, q: 1, atk: 0.001 });
+      k.osc('sine', 600, t + 3.0, 0.9, 0.3, { to: 300, vib: [6, 8], atk: 0.05, rel: 0.4 }); k.osc('triangle', 600, t + 3.0, 0.9, 0.12, { to: 300, atk: 0.05, rel: 0.4 });
+      return 4.0; } },
+    { name: 'Explosion Fanfare', seed: 71271, build(k, t) { const V = k.V;
+      V.siren(t); V.explosion(t + 1.1, 1.5);
+      for (let i = 0; i < 10; i++) { const x = t + 1.7 + i * 0.13 + k.R() * 0.06; V.pop(x); V.coin(x + 0.05, 0.1); }
+      for (let i = 0; i < 7; i++) V.timp(t + 2.3 + i * 0.1, 80, 0.3 + i * 0.04);
+      V.brass(t + 2.3, 0.3, 392); V.brass(t + 2.6, 0.3, 523); V.brass(t + 2.9, 1.2, 659); V.brass(t + 2.9, 1.2, 523); V.boom(t + 2.9, 0.9);
+      return 4.3; } },
+    { name: 'Final Boss', seed: 79190, build(k, t) { const V = k.V;
+      for (let i = 0; i < 14; i++) V.timp(t + i * 0.105, 70, 0.2 + i * 0.03);
+      V.choir(t + 0.3, 1.9, 130.8, 0.2); V.choir(t + 0.3, 1.9, 196, 0.15); V.choir(t + 0.3, 1.9, 261.6, 0.15);
+      V.riser(t + 0.8, 0.8, 0.3); V.horn(t + 1.6, 0.35, 466, 0.35); V.scratch(t + 2.05, 0.35);
+      V.trombone(t + 2.45, [[330, 0.25], [247, 0.35]]);
+      V.kick(t + 2.8, 0.9); V.clap(t + 2.8, 0.6); V.boom(t + 2.8, 1); V.crash(t + 2.8, 1.0, 0.4);
+      k.wet(() => { V.brass(t + 2.8, 0.9, 262, 0.3); V.brass(t + 2.8, 0.9, 330, 0.25); V.brass(t + 2.8, 0.9, 392, 0.25); V.horn(t + 2.8, 0.8, 622, 0.3); V.choir(t + 2.8, 1.0, 261.6, 0.2); });
+      for (let i = 0; i < 8; i++) V.coin(t + 3.1 + i * 0.09, 0.14);
+      return 4.6; } }
+  ];
+
+  const log = [];                                 // every theme that actually started (read by tests)
+  let cur = null;
+  const stop = () => {
+    if (!cur) return;
+    const { c, bus, srcs } = cur; cur = null;
+    try {
+      const t = c.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(0, t + 0.12);
+      srcs.forEach(s => { try { s.stop(t + 0.15); } catch (e) { /* already stopped */ } });
+    } catch (e) { /* ignore */ }
+  };
+  function start(c, level, idx) {
+    const th = THEMES[idx % THEMES.length], ch = chain(c), kit = makeKit(c, ch.bus, th.seed);
+    const dur = th.build(kit, c.currentTime + 0.05);
+    cur = { c, bus: ch.bus, srcs: kit.srcs };
+    log.push({ level, group: idx, theme: idx % THEMES.length, name: th.name, dur });
+    const mine = cur; setTimeout(() => { if (cur === mine) cur = null; }, (dur + 1) * 1000);
+    return dur;
+  }
+  /** Play the theme for `level`. Respects the sound toggle; silently does nothing without audio support or an unlocked audio context. */
+  function play(level, force) {
+    if (!save.sound || document.hidden || !Number.isInteger(level) || level < 1) return false;
+    try {
+      const c = Snd.ensure(); if (!c) return false;
+      stop();
+      const idx = themeIndexFor(level), go = () => { try { if (c.state === 'running' && save.sound) start(c, level, idx); } catch (e) { /* never block the game */ } };
+      if (c.state === 'running') go();
+      else if (c.resume) { const asked = performance.now(); c.resume().then(() => { if (performance.now() - asked < 400) go(); }, () => {}); }   // autoplay-restricted: plays only if audio unlocks right now, never late at the next tap
+      return true;
+    } catch (e) { return false; }
+  }
+  /** Render a theme off-line (used by tests and for auditioning from the console): returns { dur, data, sr }. */
+  async function render(idx, sr) {
+    sr = sr || 22050;
+    const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.ceil(sr * 5.8), sr), ch = chain(oc);
+    const th = THEMES[idx % THEMES.length], dur = th.build(makeKit(oc, ch.bus, th.seed), 0.02);
+    const buf = await oc.startRendering();
+    return { dur, data: buf.getChannelData(0), sr, name: th.name };
+  }
+  return { THEMES, GROUP_SIZE, themeIndexFor, play, stop, render, log, preview: i => play(i * GROUP_SIZE + 1), isPlaying: () => !!cur };
+})();
+
+/* =====================================================================
+   3. ENGINE  (pure logic – no DOM, no animation)
+   ===================================================================== */
+const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+const DNAME = { U: 'up', R: 'right', D: 'down', L: 'left' };
+const dirOf = (dx, dy) => dx > 0 ? 'R' : dx < 0 ? 'L' : dy > 0 ? 'D' : 'U';
+
+/** Build a level object from raw definitions. cells: tail → head. */
+function buildLevel(w, h, defs) {
+  const arrows = defs.map((d, id) => {
+    const cells = d.cells;
+    const n = cells.length;
+    const dir = n > 1 ? dirOf(cells[n - 1][0] - cells[n - 2][0], cells[n - 1][1] - cells[n - 2][1]) : d.dir;
+    const [dx, dy] = DIRS[dir];
+    const ray = [];
+    let [x, y] = cells[n - 1];
+    x += dx; y += dy;
+    while (x >= 0 && y >= 0 && x < w && y < h) { ray.push([x, y]); x += dx; y += dy; }
+    return { id, cells, dir, ray };
+  });
+  return { w, h, arrows };
+}
+
+/** cell index → arrow id for all active arrows */
+function occupancy(lv, active) {
+  const m = new Map();
+  for (const a of lv.arrows) if (active.has(a.id)) for (const [x, y] of a.cells) m.set(y * lv.w + x, a.id);
+  return m;
+}
+/** ids of active arrows lying in a's forward path, nearest first. Empty = a can escape. */
+function blockersOf(lv, a, occ) {
+  const res = [];
+  for (const [x, y] of a.ray) {
+    const id = occ.get(y * lv.w + x);
+    if (id !== undefined && id !== a.id && !res.includes(id)) res.push(id);
+  }
+  return res;
+}
+
+/** Greedy solver. Removing an arrow can never block another, so greedy is complete. */
+function solve(lv, from) {
+  const act = new Set(from || lv.arrows.map(a => a.id));
+  const order = [];
+  let progress = true;
+  while (act.size && progress) {
+    progress = false;
+    const occ = occupancy(lv, act);
+    for (const a of lv.arrows) {
+      if (act.has(a.id) && blockersOf(lv, a, occ).length === 0) { order.push(a.id); act.delete(a.id); progress = true; break; }
+    }
+  }
+  return { solved: act.size === 0, order, stuck: [...act] };
+}
+
+/** Dependency depth (longest chain of "must go first") and free-at-start count */
+function analyse(lv) {
+  const occ = occupancy(lv, new Set(lv.arrows.map(a => a.id)));
+  const deps = lv.arrows.map(a => blockersOf(lv, a, occ));
+  const memo = new Array(lv.arrows.length).fill(0);
+  const visit = (i, stack) => {
+    if (memo[i]) return memo[i];
+    if (stack.has(i)) return Infinity;
+    stack.add(i);
+    let d = 1;
+    for (const j of deps[i]) d = Math.max(d, 1 + visit(j, stack));
+    stack.delete(i);
+    return (memo[i] = d);
+  };
+  let depth = 0, free = 0;
+  lv.arrows.forEach((a, i) => { depth = Math.max(depth, visit(i, new Set())); if (!deps[i].length) free++; });
+  return { depth, free, count: lv.arrows.length };
+}
+
+/** Structural checks used when loading a level */
+function validate(lv) {
+  const problems = [];
+  const seen = new Set();
+  for (const a of lv.arrows) {
+    a.cells.forEach(([x, y], i) => {
+      if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) problems.push(`arrow ${a.id} out of bounds`);
+      const k = y * lv.w + x;
+      if (seen.has(k)) problems.push(`overlap at ${x},${y}`);
+      seen.add(k);
+      if (i) { const p = a.cells[i - 1]; if (Math.abs(p[0] - x) + Math.abs(p[1] - y) !== 1) problems.push(`arrow ${a.id} not contiguous`); }
+    });
+    const own = new Set(a.cells.map(([x, y]) => y * lv.w + x));
+    if (a.ray.some(([x, y]) => own.has(y * lv.w + x))) problems.push(`arrow ${a.id} blocks itself`);
+  }
+  if (!solve(lv).solved) problems.push('unsolvable');
+  return problems;
+}
+
+/*REWARDS:BEGIN*/
+/* =====================================================================
+   3b. REWARDS  (coins · stars · achievements · hint shop) – pure logic, no DOM.
+   Every tunable number lives in REWARD_CONFIG (and the reward field of each
+   achievement). The factory takes its dependencies so it can be unit-tested
+   and simulated outside the browser.
+   ===================================================================== */
+const REWARD_CONFIG = {
+  version: 3,
+  coins: {
+    /* First-clear reward by difficulty tier, paid once per level. Tier = equal bands of the level list
+       (the game has no explicit difficulty field, but board size and arrow count rise steadily with the level number). */
+    firstClear: [10, 12, 14, 16, 18],
+    /* TOTAL star bonus for the best rating on a level (not per star). An upgrade pays only the difference. */
+    starBonus: { 1: 0, 2: 3, 3: 6 }
+  },
+  tierNames: ['Easy', 'Moderate', 'Intermediate', 'Hard', 'Expert'],
+  hint: { price: 15 },
+  /* Hints still cost coins, but each level has an allowance of hints that never affect the stars. It grows with difficulty
+     (same 5 tiers as the first-clear rewards). Hints beyond the allowance cut `extraStarCut` star(s), never below 1. */
+  hints: { allowance: [3, 3, 4, 5, 6], extraStarCut: 1 },
+  undo: { price: 5 },        // Undo is a paid convenience: it restores the last escaped arrow. It never changes the star rating.
+  /* Daily login: a 7-day cycle of purely cosmetic stamps. Nothing here can touch coins, hints or gameplay. */
+  daily: {
+    clockToleranceMs: 5 * 60 * 1000,
+    stamps: [
+      { day: 1, name: 'Daily Visitor',     desc: 'A stamp for showing up today.' },
+      { day: 2, name: 'Consistency',       desc: 'You came back. Consistency stamp.' },
+      { day: 3, name: 'Star Mark',         desc: 'A star-themed decoration for your collection.' },
+      { day: 4, name: 'Collector',         desc: 'Another collectible stamp.' },
+      { day: 5, name: 'Milestone',         desc: 'Counts toward the Regular Visitor achievement.' },
+      { day: 6, name: 'Golden Glow',       desc: 'A special visual reward: a soft gold shine on the Daily Reward button.' },
+      { day: 7, name: 'Weekly Attendance', desc: 'A unique badge for a full week.' }
+    ]
+  },
+  /* Star targets, measured in BLOCKED taps (a tap on an arrow that cannot leave yet).
+     The move counter cannot rate play: every cleared board ends with moves == arrow count.
+       three stars: blocked <= floor(arrows / threePer)
+       two stars:   blocked <= max(three + minGap, ceil(arrows / twoPer))
+     then, if more hints were bought on this level visit than the level's allowance, `hints.extraStarCut` star(s) are cut. */
+  stars: { threePer: 12, twoPer: 4, minGap: 2 }
+};
+
+function createRewards(deps) {
+  const { totalLevels, storage, arrowCount, getDone } = deps;
+  const now = deps.now || Date.now;
+  const CFG = deps.config || REWARD_CONFIG;
+  const isInt = v => Number.isSafeInteger(v) && v >= 0;
+  const TIERS = CFG.coins.firstClear.length;
+
+  /* ---- pure rules ---- */
+  const tierOf = n => Math.min(TIERS, Math.max(1, Math.ceil(n * TIERS / totalLevels)));
+  const tierReward = n => CFG.coins.firstClear[tierOf(n) - 1];
+  const starBonus = stars => CFG.coins.starBonus[stars] || 0;
+  const levelReward = (n, stars) => stars >= 1 ? tierReward(n) + starBonus(Math.min(3, stars)) : 0;
+  function targetsFor(arrows) {
+    const three = Math.floor(arrows / CFG.stars.threePer);
+    return { three, two: Math.max(three + CFG.stars.minGap, Math.ceil(arrows / CFG.stars.twoPer)) };
+  }
+  const HINTS = CFG.hints || REWARD_CONFIG.hints;                       // a custom config without a hints block falls back to the defaults
+  const hintAllowance = n => HINTS.allowance[Math.min(tierOf(n), HINTS.allowance.length) - 1];
+  /** stars from blocked taps, minus the cut for hints beyond the allowance (`hintsOver` = how many hints exceeded it) */
+  const starsFor = (blocked, hintsOver, t) => { const base = blocked <= t.three ? 3 : blocked <= t.two ? 2 : 1; return hintsOver > 0 ? Math.max(1, base - HINTS.extraStarCut) : base; };
+
+  /* ---- achievements: unlock when value(derived) >= goal. Rewards are badges for now (0 coins); raise `reward` to pay coins. ---- */
+  const ACH = [
+    { id: 'first_escape',    group: 'Progress',  icon: 'exit',    name: 'First Escape',      desc: 'Complete your first level',                 goal: 1,  value: d => d.level1 ? 1 : 0 },
+    { id: 'warming_up',      group: 'Progress',  icon: 'compass', name: 'Puzzle Explorer',   desc: 'Complete 5 levels',                         goal: 5,  value: d => d.done },
+    { id: 'getting_started', group: 'Progress',  icon: 'flame',   name: 'Dedicated Player',  desc: 'Complete 10 levels',                        goal: 10, value: d => d.done },
+    { id: 'puzzle_explorer', group: 'Progress',  icon: 'layers',  name: 'Seasoned Solver',   desc: 'Complete 25 levels',                        goal: 25, value: d => d.done },
+    { id: 'halfway_master',  group: 'Progress',  icon: 'half',    name: 'Halfway Master',    desc: 'Complete 50 levels',                        goal: 50, value: d => d.done },
+    { id: 'escape_expert',   group: 'Progress',  icon: 'bolt',    name: 'Escape Expert',     desc: 'Complete 75 levels',                        goal: 75, value: d => d.done },
+    { id: 'century_club',    group: 'Progress',  icon: 'crown',   name: 'Master of Escape',  desc: `Complete all ${totalLevels} available levels`, goal: totalLevels, value: d => d.done, always: true },
+    { id: 'three_star_start', group: 'Skill',    icon: 'star',    name: 'Golden Solver',     desc: 'Earn your first three-star result',         goal: 1,  value: d => d.three },
+    { id: 'perfectionist',   group: 'Skill',     icon: 'gem',     name: 'Perfectionist',     desc: 'Earn three stars on 10 levels',             goal: 10, value: d => d.three },
+    { id: 'hint_free_first', group: 'Skill',     icon: 'bulb',    name: 'Hint-Free',         desc: 'Complete a level without using a hint',     goal: 1,  value: d => d.hintFree },
+    { id: 'hint_free',       group: 'Skill',     icon: 'bulb',    name: 'Hint-Free Solver',  desc: 'Complete 10 levels without hints',          goal: 10, value: d => d.hintFree },
+    { id: 'star_collector',  group: 'Skill',     icon: 'stars',   name: 'Star Collector',    desc: 'Collect 50 stars (best rating per level)',  goal: 50, value: d => d.stars },
+    { id: 'first_try',       group: 'Challenge', icon: 'one',     name: 'First Try',         desc: 'Clear a new level with no undo or restart', goal: 1,  value: d => d.firstTries > 0 ? 1 : 0 },
+    { id: 'full_collection', group: 'Challenge', icon: 'trophy',  name: 'Full Collection',   desc: `Earn three stars on all ${totalLevels} levels`, goal: totalLevels, value: d => d.three, always: true },
+    { id: 'regular_visitor', group: 'Challenge', icon: 'calendar', name: 'Regular Visitor',  desc: 'Claim the daily reward on 7 days',          goal: 7,  value: d => d.dailyClaims }
+  ].filter(a => a.always || a.goal < totalLevels)       // milestones adapt to the number of levels that exist
+    .map(a => ({ reward: 0, ...a }));                   // rewards are cosmetic badges: a coin `reward` could be set per achievement, but is deliberately 0
+
+  /* ---- state ---- */
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const freshDaily = () => ({ lastDay: '', lastAt: 0, maxSeen: 0, streak: 0, cycle: 0, claims: 0, weeks: 0, stamps: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 } });
+  const fresh = () => ({ v: CFG.version, coins: 0, spent: 0, levels: {}, ach: {}, stats: { completions: 0, firstTries: 0, hintsBought: 0, undosBought: 0 }, daily: freshDaily(), created: now() });
+  /* local calendar day key, and whole-day arithmetic that is safe across DST */
+  const dayKey = deps.dayKey || (ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  const dayStart = deps.dayStart || ((key, plus) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d + plus, 0, 0, 0, 0).getTime(); });
+  const dayDiff = (a, b) => { const p = k => k.split('-').map(Number); const [y1, m1, d1] = p(a), [y2, m2, d2] = p(b); return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 864e5); };
+  const paidOf = l => l.base + l.bonus;
+  const earned = s => Object.values(s.levels).reduce((t, l) => t + paidOf(l), 0) + Object.values(s.ach).reduce((t, a) => t + a.paid, 0);
+  /* The balance is always derived (earned - spent): a damaged "coins" field can never create or lose money. */
+  const finalize = s => { s.v = CFG.version; s.coins = Math.max(0, earned(s) - s.spent); return s; };
+
+  /** Defensive load (also upgrades v1 data): returns a valid state or null. Malformed parts are dropped, never trusted. */
+  function sanitize(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const s = fresh();
+    if (isInt(raw.created)) s.created = raw.created;
+    if (isInt(raw.spent)) s.spent = raw.spent;
+    if (raw.levels && typeof raw.levels === 'object') {
+      for (const k of Object.keys(raw.levels)) {
+        const l = raw.levels[k], n = Number(k);
+        if (!/^\d+$/.test(k) || n < 1 || n > totalLevels || !l || typeof l !== 'object' || ![1, 2, 3].includes(l.stars)) continue;
+        let base, bonus;
+        if (isInt(l.base) && isInt(l.bonus)) { base = l.base; bonus = l.bonus; }
+        else if (isInt(l.paid)) { base = l.paid; bonus = 0; }                 // v1 record: keep exactly what was really paid
+        else { base = tierReward(n); bonus = starBonus(l.stars); }
+        s.levels[String(n)] = { stars: l.stars, base, bonus, hintFree: l.hintFree === true, at: isInt(l.at) ? l.at : 0 };
+      }
+    }
+    if (raw.ach && typeof raw.ach === 'object') {
+      for (const a of ACH) {
+        const e = raw.ach[a.id];
+        if (e && typeof e === 'object') s.ach[a.id] = { at: isInt(e.at) ? e.at : 0, paid: isInt(e.paid) ? e.paid : a.reward, claimed: e.claimed !== false, claimedAt: isInt(e.claimedAt) ? e.claimedAt : 0 };   // older builds had no claim step: those badges count as already claimed
+      }
+    }
+    if (raw.stats && typeof raw.stats === 'object') {
+      for (const k of ['completions', 'firstTries', 'hintsBought', 'undosBought']) if (isInt(raw.stats[k])) s.stats[k] = raw.stats[k];
+    }
+    if (raw.daily && typeof raw.daily === 'object') {
+      const d = raw.daily, o = s.daily;
+      if (typeof d.lastDay === 'string' && DAY_RE.test(d.lastDay)) o.lastDay = d.lastDay;
+      for (const k of ['lastAt', 'maxSeen', 'streak', 'claims', 'weeks']) if (isInt(d[k])) o[k] = d[k];
+      if (isInt(d.cycle) && d.cycle <= 7) o.cycle = d.cycle;
+      if (d.stamps && typeof d.stamps === 'object') for (let i = 1; i <= 7; i++) if (isInt(d.stamps[i])) o.stamps[i] = d.stamps[i];
+      o.maxSeen = Math.max(o.maxSeen, o.lastAt);
+    }
+    return finalize(s);
+  }
+  /** Monotonic merge (union / max) so a second tab's claims and purchases are respected and nothing is lost. */
+  function merge(into, from) {
+    for (const k of Object.keys(from.levels)) {
+      const a = into.levels[k], b = from.levels[k];
+      if (!a) into.levels[k] = { ...b };
+      else { a.stars = Math.max(a.stars, b.stars); a.base = Math.max(a.base, b.base); a.bonus = Math.max(a.bonus, b.bonus); a.hintFree = a.hintFree || b.hintFree; a.at = Math.min(a.at || b.at, b.at || a.at); }
+    }
+    for (const id of Object.keys(from.ach)) {
+      const a = into.ach[id], b = from.ach[id];
+      if (!a) into.ach[id] = { ...b }; else if (b.claimed && !a.claimed) { a.claimed = true; a.claimedAt = b.claimedAt; }
+    }
+    const di = into.daily, df = from.daily;
+    if (df.lastAt > di.lastAt) { di.lastDay = df.lastDay; di.lastAt = df.lastAt; di.cycle = df.cycle; di.streak = df.streak; }
+    for (const k of ['maxSeen', 'claims', 'weeks']) di[k] = Math.max(di[k], df[k]);
+    for (let i = 1; i <= 7; i++) di.stamps[i] = Math.max(di.stamps[i], df.stamps[i]);
+    for (const k of Object.keys(into.stats)) into.stats[k] = Math.max(into.stats[k], from.stats[k] || 0);
+    into.spent = Math.max(into.spent, from.spent);
+    finalize(into);
+  }
+
+  let R = sanitize(storage.read()) || fresh();
+  let dirty = false;                       // true while the latest state could not be written
+  const settled = new Map();               // attempt id -> result (in-memory idempotency)
+  const purchases = new Set();             // purchase refs already processed (no double deduction)
+  const writeOut = () => { finalize(R); dirty = !storage.write(R); return !dirty; };
+  const sync = () => { if (!dirty) { const other = sanitize(storage.read()); if (other) merge(R, other); } };
+
+  function derive() {
+    const d = { done: 0, three: 0, hintFree: 0, stars: 0, level1: !!R.levels['1'], firstTries: R.stats.firstTries, dailyClaims: R.daily.claims };
+    for (const k of Object.keys(R.levels)) {
+      const l = R.levels[k];
+      d.done++; d.stars += l.stars; if (l.stars === 3) d.three++; if (l.hintFree) d.hintFree++;
+    }
+    return d;
+  }
+  function unlockNew() {
+    const d = derive(), out = [];
+    for (const a of ACH) {
+      if (R.ach[a.id] || a.value(d) < a.goal) continue;
+      R.ach[a.id] = { at: now(), paid: a.reward, claimed: false, claimedAt: 0 };   // earned: waits for the player to claim it
+      out.push({ id: a.id, name: a.name, reward: a.reward });
+    }
+    return out;
+  }
+
+  /**
+   * One transaction per completed attempt. Idempotent: replaying the same snapshot, or the same level
+   * again, only ever pays what has not been paid yet.
+   * snap = { attempt, n, cleared, moves, total, blocked, hints (count bought this visit), undo, restarts }
+   */
+  function settle(snap) {
+    if (!snap || !snap.attempt || snap.cleared !== true || !Number.isInteger(snap.n) || snap.n < 1 || snap.n > totalLevels
+        || !isInt(snap.blocked) || !isInt(snap.moves) || snap.moves !== snap.total || snap.total !== arrowCount(snap.n)) return null;
+    if (settled.has(snap.attempt)) return settled.get(snap.attempt);
+    sync();
+
+    const key = String(snap.n), prev = R.levels[key];
+    const t = targetsFor(snap.total);
+    const hints = isInt(snap.hints) ? snap.hints : (snap.hint ? 1 : 0);          // older callers sent a boolean
+    const allowance = hintAllowance(snap.n), hintsOver = Math.max(0, hints - allowance);
+    const stars = starsFor(snap.blocked, hintsOver, t);
+    const oldStars = prev ? prev.stars : 0, best = Math.max(oldStars, stars);
+    const oldPaid = prev ? paidOf(prev) : 0;
+    const levelCoins = (!prev || best > oldStars) ? Math.max(0, levelReward(snap.n, best) - oldPaid) : 0;   // difference only
+    const firstClearCoins = prev ? 0 : Math.min(levelCoins, tierReward(snap.n));
+    const bonusCoins = levelCoins - firstClearCoins;
+    const firstTry = !prev && !snap.undo && !snap.restarts;
+    R.levels[key] = { stars: best, base: (prev ? prev.base : 0) + firstClearCoins, bonus: (prev ? prev.bonus : 0) + bonusCoins,
+      hintFree: !!(prev && prev.hintFree) || hints === 0, at: prev ? prev.at : now() };
+    R.stats.completions++;
+    if (firstTry) R.stats.firstTries++;
+    const achievements = unlockNew();
+    const achCoins = achievements.reduce((s, a) => s + a.reward, 0);
+    const saved = writeOut();
+    const res = { n: snap.n, tier: tierOf(snap.n), stars, bestStars: best, prevStars: oldStars, firstClear: !prev, improved: best > oldStars,
+      firstClearCoins, bonusCoins, levelCoins, achCoins, coins: levelCoins + achCoins, achievements, balance: R.coins, saved, targets: t, firstTry, hints, allowance, hintsOver };
+    settled.set(snap.attempt, res);
+    return res;
+  }
+
+  /** Spend coins on a hint or an undo (`kind`). Never goes negative; a purchase ref can only be processed once. */
+  function spend(price, ref, kind) {
+    if (!isInt(price) || price < 1) return { ok: false, reason: 'invalid', balance: R.coins };
+    if (ref && purchases.has(ref)) return { ok: false, reason: 'duplicate', balance: R.coins };
+    sync();
+    finalize(R);
+    if (R.coins < price) return { ok: false, reason: 'funds', balance: R.coins };
+    if (ref) purchases.add(ref);
+    R.spent += price; R.stats[kind === 'undo' ? 'undosBought' : 'hintsBought']++;
+    const saved = writeOut();
+    return { ok: true, balance: R.coins, saved };
+  }
+
+  /** One-time credit for levels completed before rewards existed (or whose reward record is missing/damaged).
+   *  Hint use was never recorded back then, so such levels are rated from their saved blocked count but capped at two stars. */
+  function reconcile() {
+    const done = getDone() || {};
+    let levels = 0, coins0 = R.coins;
+    for (const k of Object.keys(done)) {
+      const n = Number(k), rec = done[k];
+      if (!/^\d+$/.test(k) || n < 1 || n > totalLevels || R.levels[String(n)] || !rec) continue;
+      const arrows = (isInt(rec.moves) && rec.moves > 0 && rec.moves < 5000) ? rec.moves : arrowCount(n);
+      const stars = Math.min(2, starsFor(isInt(rec.blocked) ? rec.blocked : 0, 0, targetsFor(arrows)));   // hint use was not recorded back then: cap at 2 stars
+      R.levels[String(n)] = { stars, base: tierReward(n), bonus: starBonus(stars), hintFree: false, at: now() };
+      levels++;
+    }
+    if (!levels) return null;
+    const achievements = unlockNew();
+    writeOut();
+    return { levels, coins: R.coins - coins0, achievements };
+  }
+
+  /* ---------- achievements: claim step ---------- */
+  const claimableCount = () => ACH.filter(a => R.ach[a.id] && !R.ach[a.id].claimed).length;
+  function claim(id) {
+    sync();
+    const e = R.ach[id];
+    if (!e) return { ok: false, reason: 'locked' };
+    if (e.claimed) return { ok: false, reason: 'claimed' };
+    e.claimed = true; e.claimedAt = now();
+    const saved = writeOut();
+    return { ok: true, id, saved, remaining: claimableCount() };
+  }
+  function claimAll() {
+    sync();
+    const ids = ACH.filter(a => R.ach[a.id] && !R.ach[a.id].claimed).map(a => a.id);
+    for (const id of ids) { R.ach[id].claimed = true; R.ach[id].claimedAt = now(); }
+    const saved = ids.length ? writeOut() : !dirty;
+    return { ok: ids.length > 0, ids, saved, remaining: claimableCount() };
+  }
+  /** Re-check every condition (used at start-up so new milestone definitions reach existing players). */
+  function refresh() { const found = unlockNew(); if (found.length) writeOut(); return found; }
+
+  /* ---------- daily login (cosmetic only; offline clock rules below) ----------
+   * - one claim per local calendar day
+   * - `maxSeen` remembers the latest time this game has ever observed. If the device clock is later set BACK
+   *   behind it, claiming pauses until the clock catches up, so rolling the date back cannot give extra claims.
+   * - Setting the clock FORWARD cannot be told apart from a real new day offline (a server would be needed), but it
+   *   moves `maxSeen` forward, so the same trick then locks claims until real time catches up.
+   * - A missed day only restarts the 7-day cycle; stamps, levels, stars, coins and achievements are never touched. */
+  function touchClock() {
+    const t = now(), d = R.daily;
+    if (d.claims > 0 && Number.isFinite(t) && t > d.maxSeen + 10 * 60 * 1000) { d.maxSeen = t; writeOut(); }   // only players with a claim history need the rollback baseline
+  }
+  function dailyStatus() {
+    const t = now(), d = R.daily, tol = CFG.daily.clockToleranceMs;
+    if (!Number.isFinite(t)) return { available: false, invalid: true, claimedToday: false, clockBack: false, nextDay: 1, streak: d.streak, claims: d.claims, weeks: d.weeks, stamps: { ...d.stamps }, cycleDone: 0, nextAt: 0, today: '' };
+    const today = dayKey(t), claimedToday = d.lastDay === today;
+    const gap = d.lastDay ? dayDiff(d.lastDay, today) : Infinity;
+    const clockBack = (d.maxSeen > 0 && t + tol < d.maxSeen) || (d.lastDay !== '' && gap < 0);
+    const alive = gap === 0 || gap === 1;                                   // streak still running
+    const cycleDone = alive && d.cycle < 7 ? d.cycle : (gap === 0 ? d.cycle : 0);
+    const nextDay = alive && d.cycle < 7 ? d.cycle + 1 : 1;
+    const available = !clockBack && gap >= 1;
+    let nextAt = 0;
+    if (claimedToday) nextAt = dayStart(today, 1);
+    else if (clockBack) nextAt = Math.max(d.maxSeen, d.lastDay ? dayStart(d.lastDay, 1) : 0);
+    return { today, available, claimedToday, clockBack, nextDay, streak: alive ? d.streak : 0, claims: d.claims, weeks: d.weeks, stamps: { ...d.stamps }, cycleDone, nextAt };
+  }
+  function claimDaily() {
+    sync();
+    const s = dailyStatus();
+    if (!s.available) return { ok: false, reason: s.claimedToday ? 'claimed' : s.clockBack ? 'clock' : 'invalid', status: s };
+    const t = now(), d = R.daily, day = s.nextDay;
+    d.stamps[day]++;
+    d.streak = (s.streak || 0) + 1; d.cycle = day; d.lastDay = s.today; d.lastAt = t; d.maxSeen = Math.max(d.maxSeen, t);
+    d.claims++; if (day === 7) d.weeks++;
+    const achievements = unlockNew();
+    const saved = writeOut();
+    return { ok: true, day, stamp: CFG.daily.stamps[day - 1], streak: d.streak, achievements, saved, status: dailyStatus() };
+  }
+
+  const progressOf = a => Math.min(a.goal, a.value(derive()));
+  const completedCount = () => Object.keys(getDone() || {}).filter(k => /^\d+$/.test(k) && +k >= 1 && +k <= totalLevels).length;
+  return {
+    CFG, ACH, hintAllowance, claim, claimAll, claimableCount, refresh, touchClock, dailyStatus, claimDaily, tierOf, tierReward, starBonus, levelReward, targetsFor, starsFor, settle, spend, reconcile, merge, sanitize,
+    targetsOf: n => targetsFor(arrowCount(n)),
+    starsOf: n => R.levels[String(n)] ? R.levels[String(n)].stars : 0,
+    coins: () => R.coins,
+    canAfford: price => R.coins >= price,
+    totalStars: () => derive().stars,
+    overview() { const done = completedCount(); return { stars: derive().stars, maxStars: 3 * totalLevels, coins: R.coins, done, total: totalLevels, unlocked: Object.keys(R.ach).length, claimable: claimableCount(), totalAch: ACH.length }; },
+    isSaved: () => !dirty,
+    flush: () => dirty ? writeOut() : true,
+    commit: () => writeOut(),                // write the current (sanitised, upgraded) state now
+    reset() { R = fresh(); settled.clear(); purchases.clear(); return writeOut(); },
+    state: () => R,
+    list: () => ACH.map(a => { const e = R.ach[a.id]; return { id: a.id, group: a.group, icon: a.icon, name: a.name, desc: a.desc, reward: a.reward, goal: a.goal,
+      cur: progressOf(a), unlocked: !!e, state: !e ? 'locked' : e.claimed ? 'claimed' : 'claimable', at: e ? e.at : 0, claimedAt: e ? e.claimedAt : 0 }; })
+  };
+}
+/*REWARDS:END*/
+
+/* =====================================================================
+   4. LEVELS  (2 handcrafted tutorials + verified reverse-constructed puzzles)
+   ===================================================================== */
+const TOTAL_LEVELS = 100;          // levels that exist today. To add levels later: raise this number (and extend specFor); everything else adapts.
+const UPCOMING_PREVIEW = 4;        // how many locked 'coming soon' placeholders the Levels screen shows after the last real level
+const EASY_LEVELS = 4;   // levels 1-5 are a gentle warm-up; everything after is brutal
+const ZOOM_AFTER = 3;   // zoom/pan is enabled for levels above this
+const HAND = [
+  { w: 4, h: 3, arrows: [[[0, 0], [1, 0]], [[2, 2], [1, 2]], [[3, 1], [3, 2]]] }
+];
+
+const TIERS = [
+  { from: 3,  to: 6,  w: 5, h: 5,  len: [2, 3], bend: 0.0,  min: 5,  minDepth: 3, maxFree: 0.6, freshCost: 0.5 },
+  { from: 7,  to: 12, w: 6, h: 6,  len: [2, 4], bend: 0.25, min: 8,  minDepth: 4, maxFree: 0.5, freshCost: 0.6 },
+  { from: 13, to: 20, w: 6, h: 7,  len: [2, 5], bend: 0.35, min: 11, minDepth: 5, maxFree: 0.45, freshCost: 0.7 },
+  { from: 21, to: 32, w: 7, h: 8,  len: [2, 6], bend: 0.4,  min: 15, minDepth: 6, maxFree: 0.4, freshCost: 0.8 },
+  { from: 33, to: 44, w: 8, h: 9,  len: [2, 6], bend: 0.45, min: 20, minDepth: 7, maxFree: 0.35, freshCost: 0.9 },
+  { from: 45, to: 60, w: 9, h: 10, len: [3, 7], bend: 0.5,  min: 26, minDepth: 8, maxFree: 0.3, freshCost: 1.0 }
+];
+
+/* Levels 11+ : board size grows gradually (anchor every 10 levels, interpolated in between). */
+const SIZE_ANCHORS = [[6, 12, 14], [10, 14, 17], [20, 17, 21], [30, 20, 25], [40, 22, 28], [50, 24, 31], [60, 26, 34], [80, 28, 38], [100, 30, 42]];
+function sizeFor(n) {
+  for (let i = 1; i < SIZE_ANCHORS.length; i++) {
+    const [n1, w1, h1] = SIZE_ANCHORS[i - 1], [n2, w2, h2] = SIZE_ANCHORS[i];
+    if (n <= n2) { const t = Math.max(0, (n - n1) / (n2 - n1)); return [Math.round(w1 + (w2 - w1) * t), Math.round(h1 + (h2 - h1) * t)]; }
+  }
+  const l = SIZE_ANCHORS[SIZE_ANCHORS.length - 1]; return [l[1], l[2]];
+}
+const EASY = [null,
+  { w: 6, h: 6, len: [2, 3], bend: 0.1, min: 9, minDepth: 4, maxFree: 0.5, freshCost: 0.5 },                 // level 2: normal
+  { w: 8, h: 9, len: [3, 5], bend: 0.35, min: 16, minDepth: 7, maxFree: 0.25, freshCost: 0.8 },              // level 3: hard
+  { w: 10, h: 12, len: [3, 7], bend: 0.5, min: 24, minDepth: 10, maxFree: 0.15, freshCost: 0.9, grow: true }]; // level 4: very hard
+/** Level 1 easy, 2 normal, 3 hard, 4 very hard. Level 5+: huge, dense boards of long, winding arrows with very few free at the start. */
+function specFor(n) {
+  if (n <= EASY_LEVELS) return EASY[n - 1];
+  const [w, h] = sizeFor(n), lenMin = 4, lenMax = Math.min(24, 9 + Math.round(n * 0.15));
+  return { w, h, len: [lenMin, lenMax], bend: Math.min(0.8, 0.55 + n * 0.003), freshCost: 1.0 + n * 0.012,
+    min: Math.floor(0.6 * w * h / ((lenMin + lenMax) / 2)), grow: true, minDepth: Math.round(8 + n * 0.25), maxFree: 0.06 };
+}
+
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Reverse construction. Arrows are placed in the order they will be removed.
+ * A new arrow may only be blocked by arrows placed earlier, and later arrows
+ * may never sit on the forward path of an earlier arrow, so a valid clearing
+ * order always exists. The result is still checked with solve().
+ */
+function generate(spec, seed) {
+  const R = mulberry32(seed), { w, h } = spec, N = w * h;
+  const occ = new Int16Array(N).fill(-1), res = new Uint8Array(N);
+  const defs = [], depth = [];
+  const D4 = [['U', 0, -1], ['R', 1, 0], ['D', 0, 1], ['L', -1, 0]];
+  const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+  const free = (x, y) => x >= 0 && y >= 0 && x < w && y < h && occ[y * w + x] < 0 && !res[y * w + x];
+  let fails = 0;
+  while (fails < 60) {
+    let best = null, bestScore = -1e9;
+    for (let k = 0; k < 14; k++) {
+      let sx, sy, t = 0;
+      do { sx = Math.floor(R() * w); sy = Math.floor(R() * h); t++; } while (!free(sx, sy) && t < 40);
+      if (!free(sx, sy)) continue;
+      const L = spec.len[0] + Math.floor(R() * (spec.len[1] - spec.len[0] + 1));
+      const path = [[sx, sy]], inPath = new Set([sy * w + sx]);
+      let last = null;
+      while (path.length < L) {
+        const [cx, cy] = path[path.length - 1];
+        let opts = shuffle(D4.slice());
+        if (last && R() > spec.bend) opts = [D4.find(d => d[0] === last)].concat(opts.filter(d => d[0] !== last));
+        let moved = false;
+        for (const [nm, dx, dy] of opts) {
+          const nx = cx + dx, ny = cy + dy;
+          if (free(nx, ny) && !inPath.has(ny * w + nx)) { path.push([nx, ny]); inPath.add(ny * w + nx); last = nm; moved = true; break; }
+        }
+        if (!moved) break;
+      }
+      if (path.length < spec.len[0]) continue;
+      let dir = last;
+      if (!dir) dir = D4[Math.floor(R() * 4)][0];
+      const [dx, dy] = DIRS[dir];
+      const [hx, hy] = path[path.length - 1];
+      const ray = []; let ok = true;
+      for (let x = hx + dx, y = hy + dy; x >= 0 && y >= 0 && x < w && y < h; x += dx, y += dy) {
+        if (inPath.has(y * w + x)) { ok = false; break; }
+        ray.push(y * w + x);
+      }
+      if (!ok) continue;
+      const bl = new Set(); let d = 1;
+      for (const c of ray) if (occ[c] >= 0) { bl.add(occ[c]); d = Math.max(d, 1 + depth[occ[c]]); }
+      let adj = 0;
+      for (const [x, y] of path) for (const [, ax, ay] of D4) { const nx = x + ax, ny = y + ay; if (nx >= 0 && ny >= 0 && nx < w && ny < h && occ[ny * w + nx] >= 0) adj++; }
+      let fresh = 0;
+      for (const c of ray) if (occ[c] < 0 && !res[c]) fresh++;
+      const score = d * 2.2 + bl.size * 1.2 + adj * 0.45 - fresh * spec.freshCost + R() * 2.5;
+      if (score > bestScore) { bestScore = score; best = { path, dir, ray, d }; }
+    }
+    if (!best) { fails++; continue; }
+    const id = defs.length;
+    defs.push({ cells: best.path, dir: best.dir });
+    depth.push(best.d);
+    for (const [x, y] of best.path) occ[y * w + x] = id;
+    for (const c of best.ray) res[c] = 1;
+  }
+  return defs;
+}
+
+const levelCache = new Map();
+function getLevel(n) {
+  if (levelCache.has(n)) return levelCache.get(n);
+  let lv;
+  if (n <= HAND.length) {
+    const H = HAND[n - 1];
+    lv = buildLevel(H.w, H.h, H.arrows.map(c => ({ cells: c })));
+  } else {
+    const tier = specFor(n);
+    let fallback = null, fallbackScore = -1;
+    for (let attempt = 0; attempt < (tier.grow ? 24 : 80); attempt++) {
+      const defs = generate(tier, n * 10007 + 12345 + attempt * 7919);
+      const cand = buildLevel(tier.w, tier.h, defs);
+      if (validate(cand).length) continue;
+      const m = analyse(cand);
+      if (tier.grow) {   // levels 11+: arrow count, dependency-chain depth (grows with level) and free-at-start share are all gated
+        const sc = m.depth * 2 + m.count;
+        if (sc > fallbackScore) { fallbackScore = sc; fallback = cand; }
+        if (m.count >= tier.min && m.depth >= tier.minDepth && m.free <= Math.max(2, Math.ceil(m.count * tier.maxFree))) { lv = cand; break; }
+        continue;
+      }
+      const score = Math.min(m.depth, tier.minDepth) * 4 + Math.min(m.count, tier.min);
+      if (score > fallbackScore) { fallbackScore = score; fallback = cand; }
+      if (m.count >= tier.min && m.depth >= tier.minDepth && m.free <= Math.ceil(m.count * tier.maxFree)) { lv = cand; break; }
+    }
+    lv = lv || fallback;
+  }
+  levelCache.set(n, lv);
+  return lv;
+}
+
+/* =====================================================================
+   5. GEOMETRY / RENDERING  (SVG, shared coordinates with the engine)
+   ===================================================================== */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const MARGIN = 0.8;
+const $ = (s, r = document) => r.querySelector(s);
+const svg = $('#board');
+function el(name, attrs, parent) {
+  const e = document.createElementNS(SVGNS, name);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const f = n => Math.round(n * 1000) / 1000;
+
+/** Continuous path for an arrow: body, then an extension out past the board edge. */
+function makeModel(a) {
+  const d = DIRS[a.dir];
+  const base = a.cells.map(([x, y]) => [x + 0.5, y + 0.5]);
+  if (base.length === 1) base.unshift([base[0][0] - d[0] * 0.36, base[0][1] - d[1] * 0.36]);
+  let Lw = 0;
+  for (let i = 1; i < base.length; i++) Lw += Math.hypot(base[i][0] - base[i - 1][0], base[i][1] - base[i - 1][1]);
+  const head = base[base.length - 1], n = a.ray.length, ext = Lw + n + 1;
+  const pts = base.concat([[head[0] + d[0] * ext, head[1] + d[1] * ext]]);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { base, pts, cum, Lw, sEnd: Lw + n + 0.9 };
+}
+function pointAt(m, s) {
+  s = Math.max(0, Math.min(m.cum[m.cum.length - 1], s));
+  for (let i = 1; i < m.pts.length; i++) {
+    if (s <= m.cum[i] + 1e-9) {
+      const seg = m.cum[i] - m.cum[i - 1], t = seg ? (s - m.cum[i - 1]) / seg : 0;
+      return [m.pts[i - 1][0] + (m.pts[i][0] - m.pts[i - 1][0]) * t, m.pts[i - 1][1] + (m.pts[i][1] - m.pts[i - 1][1]) * t];
+    }
+  }
+  return m.pts[m.pts.length - 1];
+}
+function windowPts(m, a, b) {
+  const out = [pointAt(m, a)];
+  const push = p => { const q = out[out.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6) out.push(p); };
+  for (let i = 1; i < m.pts.length - 1; i++) if (m.cum[i] > a && m.cum[i] < b) push(m.pts[i]);
+  push(pointAt(m, b));
+  return out;
+}
+function roundedPath(p, r) {
+  if (p.length < 2) return '';
+  let d = `M${f(p[0][0])} ${f(p[0][1])}`;
+  for (let i = 1; i < p.length - 1; i++) {
+    const a = p[i - 1], b = p[i], c = p[i + 1];
+    const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const rr = Math.min(r, l1 / 2, l2 / 2);
+    if (rr < 1e-4) { d += `L${f(b[0])} ${f(b[1])}`; continue; }
+    d += `L${f(b[0] + (a[0] - b[0]) * rr / l1)} ${f(b[1] + (a[1] - b[1]) * rr / l1)}Q${f(b[0])} ${f(b[1])} ${f(b[0] + (c[0] - b[0]) * rr / l2)} ${f(b[1] + (c[1] - b[1]) * rr / l2)}`;
+  }
+  const e = p[p.length - 1];
+  return d + `L${f(e[0])} ${f(e[1])}`;
+}
+
+let views = new Map();
+/** Draw one arrow with its tail at arclength offset s along its exit path. */
+function drawArrow(v, s) {
+  const m = v.model, pts = windowPts(m, s, s + m.Lw);
+  const d = roundedPath(pts, 0.3);
+  v.body.setAttribute('d', d);
+  v.glow.setAttribute('d', d);
+  const e = pts[pts.length - 1], p = pts[pts.length - 2];
+  const l = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1, ux = (e[0] - p[0]) / l, uy = (e[1] - p[1]) / l;
+  const bx = e[0] - ux * 0.02, by = e[1] - uy * 0.02, hw = 0.17;
+  v.head.setAttribute('points', `${f(e[0] + ux * 0.36)},${f(e[1] + uy * 0.36)} ${f(bx - uy * hw)},${f(by + ux * hw)} ${f(bx + uy * hw)},${f(by - ux * hw)}`);
+}
+
+function buildBoard(lv) {
+  svg.innerHTML = '';
+  views = new Map();
+  svg.setAttribute('viewBox', `${-MARGIN} ${-MARGIN} ${lv.w + 2 * MARGIN} ${lv.h + 2 * MARGIN}`);
+  const dots = el('g', null, svg);
+  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) el('circle', { class: 'gdot', cx: x + 0.5, cy: y + 0.5, r: 0.035 }, dots);
+  const t = 0.4, o = 0.04;
+  el('path', { class: 'tick', d: `M${-o} ${t - o}V${-o}H${t - o} M${lv.w + o - t} ${-o}H${lv.w + o}V${t - o} M${lv.w + o} ${lv.h + o - t}V${lv.h + o}H${lv.w + o - t} M${t - o} ${lv.h + o}H${-o}V${lv.h + o - t}` }, svg);
+  const layer = el('g', null, svg);
+  lv.arrows.forEach((a, i) => {
+    const model = makeModel(a);
+    const g = el('g', { class: 'arrow enter', tabindex: '0', role: 'button', 'data-id': a.id,
+      'aria-label': `Arrow pointing ${DNAME[a.dir]}, column ${a.cells[a.cells.length - 1][0] + 1}, row ${a.cells[a.cells.length - 1][1] + 1}` }, layer);
+    g.style.animationDelay = (i * Math.min(22, 600 / lv.arrows.length)) + 'ms';
+    const glow = el('path', { class: 'glow' }, g);
+    const body = el('path', { class: 'body' }, g);
+    const head = el('polygon', { class: 'head' }, g);
+    el('path', { class: 'hit', d: roundedPath(model.base, 0.3) }, g);
+    const v = { a, g, glow, body, head, model, busy: false };
+    drawArrow(v, 0);
+    views.set(a.id, v);
+  });
+}
+
+/* ---- view (zoom / pan) for levels above ZOOM_AFTER: only the SVG viewBox changes, never the geometry ---- */
+const Zm = { on: false, z: 1, cx: 0, cy: 0, W: 0, H: 0, fitS: 1, inited: false, moved: false, tween: 0 };
+const zoomMax = () => Math.max(1.6, 72 / Zm.fitS);
+function applyView() {
+  const lv = G.level, vw = lv.w + 2 * MARGIN, vh = lv.h + 2 * MARGIN;
+  const s = Zm.fitS * Zm.z, bw = Zm.W / s, bh = Zm.H / s;
+  Zm.cx = bw >= vw ? lv.w / 2 : Math.min(Math.max(Zm.cx, -MARGIN + bw / 2), lv.w + MARGIN - bw / 2);
+  Zm.cy = bh >= vh ? lv.h / 2 : Math.min(Math.max(Zm.cy, -MARGIN + bh / 2), lv.h + MARGIN - bh / 2);
+  svg.setAttribute('viewBox', `${f(Zm.cx - bw / 2)} ${f(Zm.cy - bh / 2)} ${f(bw)} ${f(bh)}`);
+}
+function fitZoomView() {
+  const lv = G.level;
+  svg.style.width = '100%'; svg.style.height = '100%';
+  const r = svg.getBoundingClientRect(); if (!r.width || !r.height) return;
+  Zm.W = r.width; Zm.H = r.height;
+  Zm.fitS = Math.min(r.width / (lv.w + 2 * MARGIN), r.height / (lv.h + 2 * MARGIN));
+  if (!Zm.inited) { Zm.inited = true; Zm.z = Zm.fitS >= 20 ? 1 : 26 / Zm.fitS; Zm.cx = lv.w / 2; Zm.cy = lv.h / 2; }   // default: whole board if cells are >= 20px, otherwise zoomed to ~26px cells
+  Zm.z = Math.min(Math.max(Zm.z, 1), zoomMax());
+  applyView();
+}
+function zoomAtClient(factor, px, py) {
+  const r = svg.getBoundingClientRect(), s = Zm.fitS * Zm.z, ox = px - r.left, oy = py - r.top;
+  const bx = Zm.cx + (ox - Zm.W / 2) / s, by = Zm.cy + (oy - Zm.H / 2) / s;
+  const z2 = Math.min(Math.max(Zm.z * factor, 1), zoomMax()), s2 = Zm.fitS * z2;
+  Zm.z = z2; Zm.cx = bx - (ox - Zm.W / 2) / s2; Zm.cy = by - (oy - Zm.H / 2) / s2;
+  applyView();
+}
+function tweenView(z2, cx2, cy2) {
+  const z0 = Zm.z, x0 = Zm.cx, y0 = Zm.cy, id = ++Zm.tween;
+  z2 = Math.min(Math.max(z2, 1), zoomMax());
+  if (reduceMotion()) { Zm.z = z2; Zm.cx = cx2; Zm.cy = cy2; applyView(); return; }
+  animate(200, e => { if (id !== Zm.tween) return; Zm.z = z0 + (z2 - z0) * e; Zm.cx = x0 + (cx2 - x0) * e; Zm.cy = y0 + (cy2 - y0) * e; applyView(); }, t => t * (2 - t));
+}
+const zoomStep = k => { if (Zm.on) tweenView(Zm.z * k, Zm.cx, Zm.cy); };
+const zoomFit = () => { if (Zm.on) tweenView(1, G.level.w / 2, G.level.h / 2); };
+function revealArrow(id) {   // pan so a given arrow's head is on screen (hint / undo / keyboard focus)
+  if (!Zm.on) return;
+  const a = G.level.arrows[id], [hx, hy] = a.cells[a.cells.length - 1], s = Zm.fitS * Zm.z, bw = Zm.W / s, bh = Zm.H / s, pad = 1.5;
+  const L = Zm.cx - bw / 2, T = Zm.cy - bh / 2, x = hx + 0.5, y = hy + 0.5;
+  if (x > L + pad && x < L + bw - pad && y > T + pad && y < T + bh - pad) return;
+  tweenView(Zm.z, x, y);
+}
+
+/** Scale the board to fit the stage, preserving geometry */
+function fit() {
+  const lv = G.level; if (!lv) return;
+  if (Zm.on) { fitZoomView(); return; }
+  const stage = $('#stage'), r = stage.getBoundingClientRect();
+  const vw = lv.w + 2 * MARGIN, vh = lv.h + 2 * MARGIN;
+  const scale = Math.max(1, Math.min((r.width - 4) / vw, (r.height - 12) / vh, 68));
+  svg.style.width = Math.floor(vw * scale) + 'px';
+  svg.style.height = Math.floor(vh * scale) + 'px';
+}
+
+/* =====================================================================
+   6. ANIMATION  (requestAnimationFrame tweens)
+   ===================================================================== */
+function animate(duration, fn, ease) {
+  return new Promise(resolve => {
+    const t0 = performance.now();
+    const step = now => {
+      const t = Math.min(1, (now - t0) / duration);
+      fn(ease ? ease(t) : t, t);
+      if (t < 1) requestAnimationFrame(step); else resolve();
+    };
+    requestAnimationFrame(step);
+  });
+}
+const easeOutExit = t => t * (0.3 + 0.7 * t);
+
+async function slideOut(v) {
+  v.g.classList.add('moving');
+  v.g.classList.remove('hint');
+  const m = v.model;
+  if (reduceMotion()) {
+    await animate(160, (e, t) => { v.g.style.opacity = 1 - t; });
+  } else {
+    const dur = Math.min(700, 300 + 30 * m.sEnd);
+    await animate(dur, (e, t) => {
+      drawArrow(v, e * m.sEnd);
+      v.g.style.opacity = t < 0.65 ? 1 : Math.max(0, 1 - (t - 0.65) / 0.35);
+    }, easeOutExit);
+  }
+  v.g.style.display = 'none';
+  v.g.style.opacity = '';
+  v.g.classList.remove('moving');
+}
+async function nudge(v) {
+  if (v.busy) return;
+  v.busy = true;
+  if (!reduceMotion()) await animate(280, (e, t) => drawArrow(v, Math.sin(t * Math.PI) * 0.15 * (1 - t * 0.3)));
+  drawArrow(v, 0);
+  v.busy = false;
+}
+function flash(v) {
+  v.g.classList.add('flash');
+  setTimeout(() => v.g.classList.remove('flash'), 480);
+}
+
+/* =====================================================================
+   7. GAME STATE & ACTIONS
+   ===================================================================== */
+const G = { n: 0, level: null, active: new Set(), history: [], moves: 0, blocked: 0, locked: false, paused: false, done: false, hintId: null, attempt: 0, hintUsed: false, undoUsed: false, restarts: 0, hintSeq: 0, hintCount: 0, undoSeq: 0, undoAt: 0, paidHint: null, earned: 0 };
+let hintTimer = 0, completeTimer = 0, attemptSeq = 0;
+const live = $('#live');
+const announce = msg => { live.textContent = ''; setTimeout(() => { live.textContent = msg; }, 20); };
+
+function isUnlocked(n) { return n === 1 || !!save.done[n - 1] || !!save.done[n]; }
+function nextToPlay() { for (let n = 1; n <= TOTAL_LEVELS; n++) if (!save.done[n]) return n; return TOTAL_LEVELS; }
+
+function updateHud() {
+  const total = G.level.arrows.length, left = G.active.size;
+  $('#g-level').textContent = `Level ${G.n}`;
+  $('#g-sub').textContent = `${left} left · ${G.moves} ${G.moves === 1 ? 'move' : 'moves'}`;
+  $('#g-prog').style.transform = `scaleX(${total ? (total - left) / total : 0})`;
+  $('#c-undo').disabled = G.history.length === 0 || G.locked || G.done;
+  $('#c-hint').disabled = G.done || left === 0;
+  $('#c-restart').disabled = false;
+  updateEcon();
+}
+function clearHint() {
+  clearTimeout(hintTimer);
+  if (G.hintId !== null) { const v = views.get(G.hintId); if (v) v.g.classList.remove('hint'); G.hintId = null; }
+}
+
+function startLevel(n, carry) {
+  if (!Number.isInteger(n) || n < 1 || n > TOTAL_LEVELS) return;   // unreleased (upcoming) levels can never be started
+  clearTimeout(completeTimer);
+  closeAllOverlays();
+  const lv = getLevel(n);
+  /* A restart keeps what was learned (hint use, restart count) so it cannot be used to launder a hint into three stars. */
+  const keep = carry && G.n === n ? { hintUsed: G.hintUsed, hintCount: G.hintCount, restarts: G.restarts } : { hintUsed: false, hintCount: 0, restarts: 0 };
+  Object.assign(G, { n, level: lv, active: new Set(lv.arrows.map(a => a.id)), history: [], moves: 0, blocked: 0, locked: false, paused: false, done: false, hintId: null,
+    attempt: ++attemptSeq, hintUsed: keep.hintUsed, hintCount: keep.hintCount, undoUsed: false, restarts: keep.restarts, hintSeq: 0, undoSeq: 0, undoAt: 0, paidHint: null, earned: 0 });
+  Zm.on = n > ZOOM_AFTER; Zm.inited = false; Zm.tween++;
+  svg.classList.toggle('zoomable', Zm.on);
+  $('#zoomctl').hidden = !Zm.on;
+  buildBoard(lv);
+  showScreen('game');
+  updateHud();
+  fit();
+  announce(`Level ${n}. ${lv.arrows.length} arrows.`);
+  save.last = n; persist();   // remembered so Continue can resume this level
+}
+
+async function tryEscape(id) {
+  if (G.locked || G.paused || G.done || !G.active.has(id)) return;
+  const v = views.get(id); if (!v || v.busy) return;
+  const occ = occupancy(G.level, G.active);
+  const bl = blockersOf(G.level, v.a, occ);
+  clearHint();
+  if (bl.length) {
+    G.blocked++;
+    Snd.blocked();
+    announce('Blocked');
+    const bv = views.get(bl[0]);
+    if (G.n <= 2) flash(bv);   // hard levels do not reveal what is in the way
+    updateHud();
+    await nudge(v);
+    return;
+  }
+  G.locked = true;
+  G.active.delete(id);
+  G.history.push(id);
+  G.moves++;
+  const attempt = G.attempt;
+  const snap = G.active.size === 0 ? makeSnap() : null;   // the clearing move is captured now, so it is judged on the real attempt even if the player navigates away mid-animation
+  Snd.escape();
+  updateHud();
+  await slideOut(v);
+  if (attempt === G.attempt) { G.locked = false; updateHud(); }
+  if (snap) completeLevel(snap);
+}
+const makeSnap = () => ({ attempt: G.attempt, n: G.n, cleared: G.active.size === 0, moves: G.moves, total: G.level.arrows.length,
+  blocked: G.blocked, hints: G.hintCount, undo: G.undoUsed, restarts: G.restarts });
+
+function undo() {
+  if (G.locked || G.paused || G.done || !G.history.length) return;
+  const now = performance.now();
+  if (now - G.undoAt < 350) return;                       // a double tap undoes (and charges) once
+  const price = Rw.CFG.undo.price;
+  if (!Rw.canAfford(price)) { notEnough('Undo', price); return; }
+  const sale = Rw.spend(price, `undo:${G.attempt}:${++G.undoSeq}`, 'undo');
+  if (!sale.ok) { notEnough('Undo', price); return; }
+  G.undoAt = now;
+  const id = G.history.pop();
+  G.active.add(id);
+  G.moves--;
+  G.undoUsed = true;
+  clearHint();
+  const v = views.get(id);
+  v.g.style.display = ''; v.g.style.opacity = '';
+  drawArrow(v, 0);
+  revealArrow(id);
+  v.g.classList.remove('enter'); void v.g.getBoundingClientRect(); v.g.style.animationDelay = '0ms'; v.g.classList.add('enter');
+  Snd.undo();
+  updateHud();
+  updateWallet();
+  announce(`Move undone. ${price} coins spent.`);
+}
+
+function restart() {
+  if (G.locked && !G.done) return;
+  const started = !G.done && (G.moves > 0 || G.blocked > 0 || G.hintUsed);
+  if (started) G.restarts++;
+  startLevel(G.n, !G.done);
+}
+
+/** Solver-backed hint: a free arrow that unlocks the longest chain of others. */
+function pickHint() {
+  const lv = G.level, occ = occupancy(lv, G.active);
+  const act = lv.arrows.filter(a => G.active.has(a.id));
+  const deps = new Map(act.map(a => [a.id, blockersOf(lv, a, occ)]));
+  const dependents = new Map(act.map(a => [a.id, []]));
+  for (const [id, bl] of deps) for (const b of bl) dependents.get(b).push(id);
+  const memo = new Map();
+  const height = id => { if (memo.has(id)) return memo.get(id); let h = 1; for (const d of dependents.get(id)) h = Math.max(h, 1 + height(d)); memo.set(id, h); return h; };
+  let best = null, bs = -1;
+  for (const a of act) {
+    if (deps.get(a.id).length) continue;
+    const s = height(a.id) * 100 + dependents.get(a.id).length;
+    if (s > bs) { bs = s; best = a.id; }
+  }
+  return best;
+}
+/* ---- Hint and Undo cost coins and act at once: no confirmation dialogs. ----
+   Safeguards instead of a dialog: the price is shown on the button, coins are only taken when the action really
+   happens, rapid taps cannot charge twice, and "not enough coins" changes nothing. */
+const ARROW_GLYPH = { U: '↑', R: '→', D: '↓', L: '←' };
+const arrowIsFree = id => G.active.has(id) && views.has(id) && blockersOf(G.level, views.get(id).a, occupancy(G.level, G.active)).length === 0;
+function notEnough(kind, price) {
+  toast(`Not enough coins · ${kind} costs ${price}, you have ${Rw.coins()}`, true);
+  announce(`Not enough coins. ${kind} costs ${price}.`);
+  const el = $(kind === 'Hint' ? '#c-hint' : '#c-undo');
+  el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+}
+function hint() {                          // Hint button / H key
+  if (G.locked || G.paused || G.done || !G.active.size || G.buying) return;
+  G.buying = true;
+  try {
+    /* a hint you already paid for stays yours until that arrow escapes: tapping again just shows it again, free */
+    if (G.paidHint !== null && arrowIsFree(G.paidHint)) { deliverHint(G.paidHint, false); return; }
+    const price = Rw.CFG.hint.price, id = pickHint();
+    /* re-check with the real collision logic: never highlight a blocked arrow */
+    if (id === null || !arrowIsFree(id)) { toast('No valid hint available right now · you were not charged', true); return; }
+    if (!Rw.canAfford(price)) { notEnough('Hint', price); return; }
+    const sale = Rw.spend(price, `hint:${G.attempt}:${++G.hintSeq}`, 'hint');
+    if (!sale.ok) { notEnough('Hint', price); return; }
+    G.paidHint = id; G.hintCount++;
+    const allow = Rw.hintAllowance(G.n);
+    updateWallet();
+    deliverHint(id, true);
+    /* no confirmation dialog, so the limit is announced right after the hint is used */
+    if (G.hintCount === allow) toast(`That was the last free hint on this level. The next one costs a star.`);
+    else if (G.hintCount > allow) toast(`Over the hint limit (${allow}): this level now loses a star.`);
+  } finally { G.buying = false; }
+}
+function deliverHint(id, paidNow) {
+  clearHint();
+  G.hintId = id;
+  G.hintUsed = true;
+  const v = views.get(id), [hx, hy] = v.a.cells[v.a.cells.length - 1];
+  v.g.classList.add('hint');
+  revealArrow(id);
+  Snd.hint();
+  toast(`${paidNow ? `Hint · −${Rw.CFG.hint.price} coins` : 'Your hint'} · escapes ${DNAME[v.a.dir]} ${ARROW_GLYPH[v.a.dir]}`, true);   // only after the charge succeeded; shown at once
+  announce(`Hint: the arrow pointing ${DNAME[v.a.dir]} at column ${hx + 1}, row ${hy + 1} can escape.`);
+  hintTimer = setTimeout(clearHint, 5000);
+}
+
+function completeLevel(snap) {
+  const live = snap.attempt === G.attempt;      // false if the player already left this attempt
+  if (live) { if (G.done) return; G.done = true; clearHint(); }
+  const prev = save.done[snap.n];
+  const firstClear = !prev && save.firstClear[snap.n] === undefined;   // true only the very first time this level is cleared
+  const rec = { moves: snap.moves, blocked: snap.blocked };
+  let note = '';
+  if (!prev) note = snap.blocked === 0 ? 'Flawless' : '';
+  else if (snap.blocked < prev.blocked) note = 'New best';
+  else if (snap.blocked === 0) note = 'Flawless';
+  if (!prev || snap.blocked < prev.blocked) save.done[snap.n] = rec;
+  if (firstClear) save.firstClear[snap.n] = Date.now();   // saved by the same write as the rewards below
+  const res = Rw.settle(snap);                  // single idempotent reward transaction; writes progress + rewards in one save
+  if (!res) persist();
+  updateWallet();
+  if (res && res.achievements.length) setTimeout(() => res.achievements.forEach(a => toast(`Achievement ready · ${a.name}`)), reduceMotion() ? 150 : 520);
+  if (firstClear) Milestone.play(snap.n); else Snd.win();   // theme = Math.floor((level - 1) / 10); replays never repeat it
+  if (!live) { if (res) toast(`Level ${snap.n} cleared · ${'★'.repeat(res.stars)}${res.coins ? ' · +' + res.coins : ''}`); return; }
+  G.earned = res ? res.levelCoins : 0;       // real earnings only, shown in the level HUD
+  updateHud();
+  announce(`Level ${snap.n} cleared.${res ? ` ${res.stars} ${res.stars === 1 ? 'star' : 'stars'}, ${res.coins} coins earned.` : ''}`);
+  completeTimer = setTimeout(() => {
+    closeAllOverlays();
+    $('#oc-lv').textContent = `Level ${snap.n} · ${Rw.CFG.tierNames[Rw.tierOf(snap.n) - 1]}`;
+    $('#oc-moves').textContent = snap.moves;
+    $('#oc-blocked').textContent = snap.blocked;
+    $('#oc-note').textContent = note || (save.done[snap.n].blocked === 0 ? '' : `Best: ${save.done[snap.n].blocked} blocked`);
+    showRewardSummary(res);
+    $('#oc-next').hidden = snap.n >= TOTAL_LEVELS;
+    const seal = $('.seal');
+    const clone = seal.cloneNode(true); seal.replaceWith(clone);
+    openOverlay('ov-complete');
+    (snap.n >= TOTAL_LEVELS ? $('#oc-replay') : $('#oc-next')).focus({ preventScroll: true });
+  }, reduceMotion() ? 150 : 420);
+}
+
+/* ---- reward UI helpers ---- */
+const STAR_D = 'M12 3.6l2.5 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.9 19.6l1-5.8L3.7 9.7l5.8-.8z', GLOSS_D = 'M11.5 6.1l.9 2-2.7.5z';
+const ICON_PATHS = {
+  exit: 'M5 12h12M12 6l6 6-6 6', compass: 'M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17zM15.5 8.5l-2 5-5 2 2-5z', flame: 'M12 3c1 3.5 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 .3 1.2 1 2 2 2-.5-3 .3-5.5 1-8z',
+  layers: 'M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4', half: 'M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17zM12 3.5v17', bolt: 'M13 3L5 13.5h6L10 21l8-10.5h-6z',
+  crown: 'M4 18h16l-1.5-9-4.2 3.6L12 6l-2.3 6.6L5.5 9z', star: STAR_D, gem: 'M6 4h12l3 5-9 11L3 9zM3 9h18M9 4l3 5 3-5',
+  bulb: 'M9.5 17.5h5M10.5 21h3M12 3a6 6 0 00-3.6 10.8c.7.5 1.1 1.2 1.1 2h5c0-.8.4-1.5 1.1-2A6 6 0 0012 3z',
+  stars: 'M8 5l1.4 2.9 3.2.5-2.3 2.3.5 3.2L8 12.3 5.2 13.9l.5-3.2L3.4 8.4l3.2-.5zM17 11l1.1 2.3 2.5.4-1.8 1.8.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.8 2.5-.4z',
+  one: 'M9 8l3-2.5V18M8.5 18h7', trophy: 'M8 4h8v5a4 4 0 01-8 0V4zM8 6H5.5a2.5 2.5 0 002.8 3.6M16 6h2.5a2.5 2.5 0 01-2.8 3.6M12 13v4M9 20h6M10 17h4',
+  calendar: 'M4 6h16v14H4zM4 10h16M8 4v4M16 4v4M9 15l2 2 4-4', link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',
+  ring: 'M12 4a8 8 0 100 16 8 8 0 000-16zM8 12h8M13 9l3 3-3 3', flag: 'M6 21V4M6 5h11l-2 4 2 4H6', spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
+  medal: 'M12 4a5 5 0 100 10 5 5 0 000-10zM8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5'
+};
+const STAMP_ICONS = ['calendar', 'link', 'star', 'ring', 'flag', 'spark', 'medal'];
+const iconSvg = name => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON_PATHS[name] || ICON_PATHS.star}"/></svg>`;
+const starSvg = (cls, style) => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"${style ? ` style="${style}"` : ''}><path class="b" d="${STAR_D}"/><path class="g" d="${GLOSS_D}"/></svg>`;
+const COIN_SVG = '<svg class="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#coin"/></svg>';   // one embossed coin symbol, defined once at the top of the page
+function countUp(el, n) {
+  if (reduceMotion()) { el.textContent = '+' + n; return; }
+  animate(700, e => { el.textContent = '+' + Math.round(n * e); }, t => t * (2 - t)).then(() => { el.textContent = '+' + n; });
+}
+const targetText = n => n === 0 ? 'no blocked taps' : `${n} blocked or fewer`;
+function showRewardSummary(res) {
+  const box = $('#oc-rwd');
+  if (!res) { box.hidden = true; return; }
+  box.hidden = false;
+  $('#oc-stars').innerHTML = [1, 2, 3].map(i => i <= res.stars ? starSvg('star on', `animation-delay:${(0.5 + i * 0.3).toFixed(2)}s`) : starSvg('star off')).join('');
+  $('#oc-stars').setAttribute('aria-label', `${res.stars} of 3 stars`);
+  const cl = $('#oc-coins');
+  cl.dataset.gain = res.coins;
+  if (res.coins > 0) { cl.innerHTML = `${COIN_SVG}<b class="gain">+0</b> coins`; countUp(cl.querySelector('.gain'), res.coins); }
+  else cl.textContent = 'No new coins';
+  const parts = [];
+  if (res.firstClearCoins) parts.push(`First clear ${res.firstClearCoins}`);
+  if (res.bonusCoins) parts.push(`Star bonus ${res.bonusCoins}`);
+  if (res.hints > 0) parts.push(`Hints ${res.hints}/${res.allowance}`);
+  parts.push(`Balance ${res.balance}`);
+  $('#oc-parts').textContent = parts.join(' · ');
+  const goal = $('#oc-goal');
+  let g = '';
+  if (res.bestStars > res.stars) g = `Best rating kept · ${'★'.repeat(res.bestStars)}`;
+  else if (res.stars === 1) g = `For ★★: ${targetText(res.targets.two)}`;
+  else if (res.stars === 2) g = `For ★★★: ${targetText(res.targets.three)}${res.hintsOver > 0 ? `, and at most ${res.allowance} hints` : ''}`;
+  if (res.hintsOver > 0) g = `${res.hintsOver} ${res.hintsOver === 1 ? 'hint' : 'hints'} over the limit of ${res.allowance} cost${res.hintsOver === 1 ? 's' : ''} a star${g ? ' · ' + g : ''}`;
+  goal.textContent = g; goal.hidden = !g;
+  const ul = $('#oc-ach'); ul.innerHTML = '';
+  for (const a of res.achievements) { const li = document.createElement('li'); li.textContent = `Achievement ready · ${a.name}`; ul.appendChild(li); }
+  $('#oc-save').hidden = res.saved;
+}
+
+/* small, quiet notifications (queued, never stacked) */
+const toastEl = $('#toast'), toastQ = []; let toastBusy = false, toastTimer = 0;
+/** `urgent` messages (the hint direction) jump the queue and replace whatever is showing; the rest continue afterwards. */
+function toast(text, urgent) {
+  if (urgent) { clearTimeout(toastTimer); toastQ.unshift(text); nextToast(); return; }
+  toastQ.push(text); if (!toastBusy) nextToast();
+}
+function nextToast() {
+  const t = toastQ.shift();
+  if (t === undefined) { toastBusy = false; return; }
+  toastBusy = true; toastEl.textContent = t; toastEl.classList.add('show');
+  toastTimer = setTimeout(() => { toastEl.classList.remove('show'); toastTimer = setTimeout(nextToast, 380); }, 2600);
+}
+/** Progress overview (menu + level select), achievement dot, daily tile and level HUD: all read from saved data. */
+function updateWallet() {
+  const o = Rw.overview();
+  for (const ov of document.querySelectorAll('.overview')) {
+    const set = (k, v) => { const e = ov.querySelector(`[data-ov="${k}"]`); if (e) e.textContent = v; };
+    set('stars', `${o.stars}/${o.maxStars}`); set('coins', o.coins); set('levels', `${o.done}/${o.total}`);
+  }
+  for (const d of document.querySelectorAll('[data-dot="ach"]')) d.hidden = o.claimable === 0;   // blue dot = at least one reward waiting to be claimed
+  $('#tile-ach-sub').textContent = `${o.unlocked} / ${o.totalAch}`;
+  $('#tile-ach').setAttribute('aria-label', `Achievements, ${o.unlocked} of ${o.totalAch} unlocked${o.claimable ? `, ${o.claimable} ${o.claimable === 1 ? 'reward' : 'rewards'} ready to claim` : ''}`);
+  $('#lv-ach').setAttribute('aria-label', `Achievements${o.claimable ? `, ${o.claimable} ready to claim` : ''}`);
+  updateDailyTile();
+  updateEcon();
+  const poor = p => Rw.coins() < p;
+  $('#c-hint').classList.toggle('poor', poor(Rw.CFG.hint.price));
+  $('#c-undo').classList.toggle('poor', poor(Rw.CFG.undo.price));
+}
+function updateEcon() {
+  const e = $('#g-econ');
+  if (!e || !G.n || !G.level) return;
+  const st = Rw.starsOf(G.n), bal = Rw.coins();
+  const allow = Rw.hintAllowance(G.n), used = G.hintCount, hc = used > allow ? 'over' : used === allow ? 'edge' : '';
+  e.innerHTML = `<span class="ec bal">${COIN_SVG}<b>${bal}</b></span><span class="ec hc ${hc}" title="Hints used on this level / hints allowed without losing a star">${iconSvg('bulb')}<b>${used}/${allow}</b></span>${G.earned > 0 ? `<span class="ec gain">+${G.earned}</span>` : ''}<span class="ec stars">${[1, 2, 3].map(i => starSvg(i <= st ? 'star on' : 'star off')).join('')}</span>`;
+  e.setAttribute('aria-label', `${bal} coins${G.earned > 0 ? `, ${G.earned} earned on this level` : ''}. Hints used: ${used} of ${allow} allowed without losing a star${used > allow ? ' (over the limit: a star is lost)' : ''}. Best rating on this level: ${st} of 3 stars.`);
+}
+const fmtLeft = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); if (m < 1) return 'under a minute'; const h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : `${m}m`; };
+const fmtWhen = ms => { try { return new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+function updateDailyTile() {
+  const s = Rw.dailyStatus(), tile = $('#tile-daily'), sub = $('#tile-daily-sub');
+  tile.classList.toggle('ready', s.available);
+  tile.classList.toggle('glow', s.stamps[6] > 0);
+  sub.textContent = s.available ? `Day ${s.nextDay} · claim` : s.claimedToday ? `Claimed · ${fmtLeft(s.nextAt - Date.now())}` : s.clockBack ? 'Clock changed' : '—';
+  tile.setAttribute('aria-label', `Daily reward. ${s.available ? `Day ${s.nextDay} is ready to claim` : s.claimedToday ? `Claimed today, next reward in ${fmtLeft(s.nextAt - Date.now())}` : s.clockBack ? 'Paused because the device clock was set back' : 'Unavailable'}`);
+}
+const daily = { claiming: false };
+function renderDaily(msgOverride) {
+  const s = Rw.dailyStatus(), st = Rw.CFG.daily.stamps;
+  $('#od-strip').innerHTML = st.map(x => {
+    const cls = ['dday', s.stamps[x.day] > 0 ? 'got' : '', x.day === s.nextDay && s.available ? 'cur' : '', x.day <= s.cycleDone ? 'done' : ''].join(' ');
+    return `<div class="${cls}" data-day="${x.day}" title="${x.name}">${iconSvg(STAMP_ICONS[x.day - 1])}<span>${x.day}</span></div>`;
+  }).join('');
+  const shown = s.claimedToday ? st[s.cycleDone - 1] || st[0] : st[s.nextDay - 1];
+  $('#od-name').textContent = `${s.claimedToday ? 'Claimed' : 'Today'}: Day ${shown.day} · ${shown.name}`;
+  $('#od-desc').textContent = shown.desc;
+  $('#od-meta').textContent = `Streak ${s.streak} · Visits ${s.claims} · Weeks ${s.weeks}`;
+  let msg = msgOverride;
+  if (!msg) {
+    if (s.available) msg = 'Ready to claim.';
+    else if (s.claimedToday) msg = `Claimed. Next reward in ${fmtLeft(s.nextAt - Date.now())} (tomorrow, Day ${s.nextDay}).`;
+    else if (s.clockBack) msg = `Your device clock is earlier than a time this game has already seen. Claims resume once it passes ${fmtWhen(s.nextAt)}.`;
+    else msg = 'Unavailable right now.';
+  }
+  $('#od-msg').textContent = msg;
+  const b = $('#od-claim');
+  b.disabled = !s.available;
+  b.textContent = s.available ? 'Claim reward' : s.claimedToday ? 'Claimed today' : 'Unavailable';
+}
+function openDaily() { renderDaily(); openOverlay('ov-daily'); ($('#od-claim').disabled ? $('#od-close') : $('#od-claim')).focus({ preventScroll: true }); }
+function claimDaily() {
+  if (daily.claiming) return;                 // rapid clicks
+  daily.claiming = true;
+  try {
+    const r = Rw.claimDaily();
+    if (!r.ok) { renderDaily(r.reason === 'claimed' ? 'Already claimed today.' : undefined); return; }
+    updateWallet();
+    renderDaily(`✓ Claimed Day ${r.day} · ${r.stamp.name}. Next reward in ${fmtLeft(r.status.nextAt - Date.now())} (tomorrow, Day ${r.status.nextDay}).`);
+    const el = $(`#od-strip [data-day="${r.day}"]`); if (el) el.classList.add('pop');
+    Snd.win();
+    if (r.achievements.length) setTimeout(() => r.achievements.forEach(a => toast(`Achievement ready · ${a.name}`)), 600);
+  } finally { daily.claiming = false; }
+}
+
+/* =====================================================================
+   8. SCREENS & OVERLAYS
+   ===================================================================== */
+function showScreen(name) {
+  for (const s of document.querySelectorAll('.screen')) s.classList.toggle('active', s.id === name);
+  updateWallet();
+  if (name === 'menu') refreshMenu();
+  if (name === 'levels') buildLevelGrid();
+  if (name === 'ach') buildAchievements();
+}
+/** Continue: the level that was started last if it is still unfinished, otherwise the next unlocked level. */
+function resumeTarget() {
+  const l = save.last;
+  if (Number.isInteger(l) && l >= 1 && l <= TOTAL_LEVELS && isUnlocked(l) && !save.done[l]) return l;
+  return nextToPlay();
+}
+function refreshMenu() {
+  const any = Object.keys(save.done).length > 0 || (Number.isInteger(save.last) && save.last >= 1 && save.last <= TOTAL_LEVELS);
+  const c = $('#btn-continue');
+  c.hidden = !any;
+  if (any) c.textContent = `Continue · ${resumeTarget()}`;
+  updateWallet();
+}
+function buildLevelGrid() {
+  const grid = $('#levelgrid');
+  grid.innerHTML = '';
+  const cur = nextToPlay();
+  let done = 0;
+  for (let n = 1; n <= TOTAL_LEVELS; n++) {
+    const b = document.createElement('button');
+    const isDone = !!save.done[n], unlocked = isUnlocked(n);
+    if (isDone) done++;
+    b.className = 'lvl' + (isDone ? ' done' : '') + (n === cur && !isDone ? ' cur' : '');
+    b.setAttribute('role', 'listitem');
+    const st = isDone ? Rw.starsOf(n) : 0;
+    b.setAttribute('aria-label', `Level ${n}, ${isDone ? 'completed' + (st ? `, ${st} ${st === 1 ? 'star' : 'stars'}` : '') : unlocked ? 'unlocked' : 'locked'}`);
+    if (!unlocked) {
+      b.disabled = true;
+      b.innerHTML = '<svg class="ico lk" viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0110 0v3"/><rect x="5" y="11" width="14" height="9" rx="1.5"/></svg>';
+    } else {
+      b.textContent = n;
+      if (isDone) b.insertAdjacentHTML('beforeend', st ? `<span class="ms" aria-hidden="true">${[1, 2, 3].map(i => starSvg(i <= st ? 'star on' : 'star off')).join('')}</span>` : '<svg class="ico ck" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>');
+      b.addEventListener('click', () => { Snd.tap(); startLevel(n); });
+    }
+    grid.appendChild(b);
+  }
+  /* Upcoming levels: locked placeholders only. They are never playable and never counted anywhere. */
+  const head = document.createElement('div');
+  head.className = 'up-head';
+  head.innerHTML = '<b>Upcoming levels</b><span>Not available yet. New puzzles will appear here when they are released.</span>';
+  grid.appendChild(head);
+  for (let i = 1; i <= UPCOMING_PREVIEW; i++) {
+    const n = TOTAL_LEVELS + i, t = document.createElement('div');
+    t.className = 'lvl soon'; t.setAttribute('role', 'listitem'); t.setAttribute('aria-disabled', 'true');
+    t.setAttribute('aria-label', `Level ${n}, coming soon, not available yet`);
+    t.innerHTML = `<span>${n}</span><small>Soon</small>`;
+    grid.appendChild(t);
+  }
+  $('#lv-count').textContent = `${done} / ${TOTAL_LEVELS}`;
+  const target = grid.querySelector('.cur');
+  if (target) target.scrollIntoView({ block: 'center' });
+}
+
+function buildAchievements() {
+  const list = Rw.list(), box = $('#achlist'), keep = box.scrollTop;
+  box.innerHTML = '';
+  let grp = '', ready = 0;
+  for (const a of list) {
+    if (a.group !== grp) { grp = a.group; const h = document.createElement('div'); h.className = 'ach-grp'; h.textContent = grp; box.appendChild(h); }
+    if (a.state === 'claimable') ready++;
+    const row = document.createElement('div');
+    row.className = 'ach ' + (a.state === 'locked' ? 'locked' : a.state);
+    row.setAttribute('role', 'listitem');
+    const mk = document.createElement('div'); mk.className = 'mk'; mk.innerHTML = iconSvg(a.icon);
+    const mid = document.createElement('div');
+    const h4 = document.createElement('h4'); h4.textContent = a.name;
+    const p = document.createElement('p');
+    const fmt = t => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+    p.textContent = a.desc + (a.state === 'claimed' && fmt(a.claimedAt || a.at) ? ` · ${fmt(a.claimedAt || a.at)}` : '');
+    mid.append(h4, p);
+    if (a.state === 'locked' && a.goal > 1) {
+      const bar = document.createElement('div'); bar.className = 'bar';
+      bar.innerHTML = `<i style="width:${Math.round(100 * a.cur / a.goal)}%"></i>`;
+      const pl = document.createElement('p'); pl.textContent = `${a.cur} / ${a.goal}`; pl.style.fontVariantNumeric = 'tabular-nums';
+      mid.append(bar, pl);
+    } else if (a.state === 'locked') { const pl = document.createElement('p'); pl.textContent = 'Locked'; mid.append(pl); }
+    else if (a.state === 'claimable') { const pl = document.createElement('p'); pl.textContent = 'Reward ready: badge'; pl.style.color = 'var(--ink)'; mid.append(pl); }
+    const rw = document.createElement('div'); rw.className = 'rw';
+    if (a.state === 'claimable') { const bt = document.createElement('button'); bt.className = 'claimbtn'; bt.dataset.id = a.id; bt.textContent = 'Claim'; bt.setAttribute('aria-label', `Claim ${a.name} badge`); rw.appendChild(bt); }
+    else if (a.state === 'claimed') { rw.innerHTML = '<div class="cl">Claimed</div>'; }
+    row.append(mk, mid, rw);
+    box.appendChild(row);
+  }
+  const o = Rw.overview();
+  $('#ach-count').textContent = `${o.unlocked} / ${o.totalAch}`;
+  $('#ach-sum').innerHTML = `<span>${starSvg('star on')}<b style="font-weight:400">${o.stars}/${o.maxStars}</b><span class="sr"> stars</span></span><span>${COIN_SVG}<b style="font-weight:600">${o.coins}</b><span class="sr"> coins</span></span>`;
+  const ca = $('#ach-claimall'); ca.hidden = ready < 2; ca.textContent = `Claim all (${ready})`;
+  const T = Rw.CFG, c = T.coins.firstClear, sb = T.coins.starBonus;
+  $('#rules-body').innerHTML = `<p><b>★</b> Clear the level.</p>
+    <p><b>★★</b> Clear it with few blocked taps: about 1 per ${T.stars.twoPer} arrows or fewer.</p>
+    <p><b>★★★</b> Almost flawless: about 1 blocked tap per ${T.stars.threePer} arrows or fewer.</p>
+    <p>Hints: each level allows ${T.hints.allowance[0]} hints on easier levels and up to ${T.hints.allowance[T.hints.allowance.length - 1]} on the hardest (${T.hints.allowance.join(' / ')} by difficulty) without any star cut. Each hint beyond that cuts ${T.hints.extraStarCut} star (never below 1). The counter beside your coins shows hints used / allowed.</p>
+    <p>Coins: the first clear pays ${c[0]}–${c[c.length - 1]} by difficulty tier. A new best adds ${sb[2]} for ★★ or ${sb[3]} for ★★★ in total (an upgrade pays only the difference). Replays pay nothing unless you improve. A hint costs ${T.hint.price} and Undo costs ${T.undo.price}; both work instantly with no confirmation.</p>
+    <p>Achievements and daily rewards are cosmetic (badges and stamps). They never add coins.</p>`;
+  box.scrollTop = keep;
+}
+function claimAchievement(id) {
+  const r = Rw.claim(id);
+  if (!r.ok) { buildAchievements(); updateWallet(); return; }
+  const a = Rw.list().find(x => x.id === id);
+  buildAchievements(); updateWallet(); Snd.tap();
+  toast(`Badge claimed · ${a.name}`);
+}
+
+const overlays = ['ov-complete', 'ov-pause', 'ov-settings', 'ov-daily'];
+function openOverlay(id) { $('#' + id).classList.add('open'); }
+function closeOverlay(id) { $('#' + id).classList.remove('open'); }
+function closeAllOverlays() { overlays.forEach(closeOverlay); G.paused = false; }
+function topOverlay() { return [...overlays].reverse().map(id => $('#' + id)).find(e => e.classList.contains('open')); }
+
+function pause() {
+  if (!$('#game').classList.contains('active') || G.done) return;
+  G.paused = true; clearHint();
+  openOverlay('ov-pause');
+  $('#op-resume').focus();
+}
+function resume() { closeOverlay('ov-pause'); G.paused = false; }
+
+function syncSettings() {
+  $('#sw-sound').setAttribute('aria-checked', String(save.sound));
+  $('#sw-dark').setAttribute('aria-checked', String(save.theme === 'dark'));
+  $('#sw-motion').setAttribute('aria-checked', String(reduceMotion()));
+}
+let resetTimer = 0;
+function openSettings() { syncSettings(); resetResetBtn(); openOverlay('ov-settings'); $('#os-close').focus(); }
+function resetResetBtn() { clearTimeout(resetTimer); $('#os-reset').textContent = 'Reset progress'; }
+
+/* =====================================================================
+   9. EVENT WIRING
+   ===================================================================== */
+const on = (sel, ev, fn) => $(sel).addEventListener(ev, fn);
+
+on('#btn-play', 'click', () => { Snd.tap(); startLevel(1); });
+on('#btn-continue', 'click', () => { Snd.tap(); startLevel(resumeTarget()); });
+on('#btn-levels', 'click', () => { Snd.tap(); showScreen('levels'); });
+on('#btn-settings', 'click', () => { Snd.tap(); openSettings(); });
+on('#tile-ach', 'click', () => { Snd.tap(); showScreen('ach'); });
+on('#lv-ach', 'click', () => { Snd.tap(); showScreen('ach'); });
+on('#tile-daily', 'click', () => { Snd.tap(); openDaily(); });
+on('#od-claim', 'click', claimDaily);
+on('#od-close', 'click', () => closeOverlay('ov-daily'));
+on('#achlist', 'click', e => { const b = e.target.closest('.claimbtn'); if (b && !b.disabled) { b.disabled = true; claimAchievement(b.dataset.id); } });   // disabled at once: no double claims
+on('#ach-claimall', 'click', e => { e.currentTarget.disabled = true; const r = Rw.claimAll(); buildAchievements(); updateWallet(); e.currentTarget.disabled = false; if (r.ok) toast(`${r.ids.length} badges claimed`); });
+on('#ach-back', 'click', () => showScreen('menu'));
+on('#lv-back', 'click', () => showScreen('menu'));
+on('#g-back', 'click', () => { clearHint(); showScreen('levels'); });
+on('#g-pause', 'click', pause);
+on('#c-undo', 'click', undo);
+on('#c-restart', 'click', restart);
+on('#c-hint', 'click', hint);
+
+on('#op-resume', 'click', resume);
+on('#op-restart', 'click', () => { closeOverlay('ov-pause'); restart(); });
+on('#op-settings', 'click', openSettings);
+on('#op-levels', 'click', () => { closeAllOverlays(); showScreen('levels'); });
+on('#op-menu', 'click', () => { closeAllOverlays(); showScreen('menu'); });
+
+on('#oc-next', 'click', () => { if ($('#ov-complete').classList.contains('open')) startLevel(G.n + 1); });   // guards against double activation
+on('#oc-replay', 'click', () => { if ($('#ov-complete').classList.contains('open')) startLevel(G.n); });
+on('#oc-levels', 'click', () => { closeAllOverlays(); showScreen('levels'); });
+
+on('#sw-sound', 'click', () => { save.sound = !save.sound; persist(); syncSettings(); if (!save.sound) Milestone.stop(); Snd.tap(); });
+on('#sw-dark', 'click', () => { save.theme = save.theme === 'dark' ? 'light' : 'dark'; persist(); applyTheme(); syncSettings(); });
+on('#sw-motion', 'click', () => { save.reduce = !reduceMotion(); persist(); applyMotion(); syncSettings(); });
+on('#os-close', 'click', () => { closeOverlay('ov-settings'); resetResetBtn(); if ($('#ov-pause').classList.contains('open')) $('#op-resume').focus(); });
+on('#os-reset', 'click', () => {
+  const b = $('#os-reset');
+  if (b.dataset.armed) {
+    delete b.dataset.armed;
+    save.done = {}; save.firstClear = {}; delete save.last; persist(); Rw.reset(); resetResetBtn(); refreshMenu(); buildLevelGrid();
+    b.textContent = 'Progress reset';
+    resetTimer = setTimeout(resetResetBtn, 1800);
+  } else {
+    b.dataset.armed = '1'; b.textContent = 'Tap again to erase all';
+    clearTimeout(resetTimer); resetTimer = setTimeout(() => { delete b.dataset.armed; resetResetBtn(); }, 3000);
+  }
+});
+
+/* board input: pointer press feedback + click/tap/keyboard activation */
+const arrowOf = t => { const g = t.closest && t.closest('.arrow'); return g ? g : null; };
+svg.addEventListener('pointerdown', e => { const g = arrowOf(e.target); if (g && !G.locked && !G.paused) { g.classList.add('pressed'); Snd.ensure(); } });
+const unpress = () => svg.querySelectorAll('.pressed').forEach(g => g.classList.remove('pressed'));
+window.addEventListener('pointerup', unpress); window.addEventListener('pointercancel', unpress);
+svg.addEventListener('click', e => { if (Zm.moved) return; const g = arrowOf(e.target); if (g) { Snd.tap(); tryEscape(+g.dataset.id); } });
+svg.addEventListener('focusin', e => { const g = arrowOf(e.target); if (g) revealArrow(+g.dataset.id); });
+
+/* zoom / pan input (levels above ZOOM_AFTER): wheel, drag, pinch, buttons. A drag never counts as a tap. */
+const ptrs = new Map();
+svg.addEventListener('wheel', e => {
+  if (!Zm.on) return;
+  e.preventDefault();
+  const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+  zoomAtClient(Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX, e.clientY);
+}, { passive: false });
+svg.addEventListener('pointerdown', e => {
+  if (!Zm.on) return;
+  Zm.tween++;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+  Zm.moved = ptrs.size > 1;
+});
+window.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (!p || !Zm.on) return;
+  if (e.pointerType === 'mouse' && e.buttons === 0) { ptrs.delete(e.pointerId); return; }
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y), m0x = (a.x + b.x) / 2, m0y = (a.y + b.y) / 2;
+    p.x = e.clientX; p.y = e.clientY;
+    const d1 = Math.hypot(a.x - b.x, a.y - b.y), m1x = (a.x + b.x) / 2, m1y = (a.y + b.y) / 2;
+    Zm.moved = true; unpress();
+    const s = Zm.fitS * Zm.z; Zm.cx -= (m1x - m0x) / s; Zm.cy -= (m1y - m0y) / s;
+    if (d0 > 0) zoomAtClient(d1 / d0, m1x, m1y); else applyView();
+    return;
+  }
+  if (!Zm.moved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 7) { Zm.moved = true; unpress(); }
+  if (Zm.moved) { const s = Zm.fitS * Zm.z; Zm.cx -= (e.clientX - p.x) / s; Zm.cy -= (e.clientY - p.y) / s; applyView(); }
+  p.x = e.clientX; p.y = e.clientY;
+});
+const endPtr = e => { ptrs.delete(e.pointerId); if (!ptrs.size) setTimeout(() => { Zm.moved = false; }, 0); };
+window.addEventListener('pointerup', endPtr); window.addEventListener('pointercancel', endPtr);
+on('#z-in', 'click', () => zoomStep(1.5));
+on('#z-out', 'click', () => zoomStep(1 / 1.5));
+on('#z-fit', 'click', zoomFit);
+svg.addEventListener('keydown', e => {
+  const g = arrowOf(e.target);
+  if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); Snd.tap(); tryEscape(+g.dataset.id); }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const top = topOverlay();
+  if (e.key === 'Escape') {
+    if (top) { if (top.id === 'ov-settings') $('#os-close').click(); else if (top.id === 'ov-pause') resume(); else if (top.id === 'ov-daily') closeOverlay('ov-daily'); }
+    else if ($('#game').classList.contains('active')) pause();
+    else if ($('#levels').classList.contains('active') || $('#ach').classList.contains('active')) showScreen('menu');
+    return;
+  }
+  if (top || !$('#game').classList.contains('active')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' || k === 'u') undo(); else if (k === 'r') restart(); else if (k === 'h') hint(); else if (k === 'p') pause();
+  else if (k === '+' || k === '=') zoomStep(1.5); else if (k === '-' || k === '_') zoomStep(1 / 1.5); else if (k === '0') zoomFit();
+});
+
+if ('ResizeObserver' in window) new ResizeObserver(fit).observe($('#stage'));
+window.addEventListener('resize', fit);
+window.addEventListener('orientationchange', () => setTimeout(fit, 120));
+window.addEventListener('pagehide', () => { Rw.flush(); Milestone.stop(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) Milestone.stop(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) Rw.flush(); if (document.hidden && $('#game').classList.contains('active') && !G.done && !G.paused && !G.locked) pause(); });
+if (mq.addEventListener) mq.addEventListener('change', applyMotion);
+
+/* =====================================================================
+   10. BOOT  +  test hooks
+   ===================================================================== */
+let adopted = false;
+if (!save.rewards) {   // adopt reward data written by the previous build (separate key) into the main save, once
+  try {
+    const raw = localStorage.getItem(LEGACY_RKEY), o = raw && JSON.parse(raw);
+    if (o && typeof o === 'object' && !Array.isArray(o)) { save.rewards = o; adopted = true; if (persist()) localStorage.removeItem(LEGACY_RKEY); }
+  } catch (e) { /* ignore */ }
+}
+const Rw = createRewards({ totalLevels: TOTAL_LEVELS, storage: rstore, arrowCount: n => getLevel(n).arrows.length, getDone: () => save.done });
+$('#hp-price').textContent = Rw.CFG.hint.price;
+$('#up-price').textContent = Rw.CFG.undo.price;
+$('#c-hint').setAttribute('aria-label', `Hint, ${Rw.CFG.hint.price} coins`);
+$('#c-undo').setAttribute('aria-label', `Undo, ${Rw.CFG.undo.price} coins`);
+updateWallet();
+if (adopted) Rw.commit();   // store the adopted data in the current format right away
+const migrated = Rw.reconcile();
+const newlyReady = Rw.refresh().length + (migrated ? migrated.achievements.length : 0);   // milestones earned earlier become claimable
+Rw.touchClock();   // credits levels finished before rewards existed, exactly once
+applyTheme(); applyMotion(); syncSettings();
+showScreen('menu');
+if (migrated && migrated.coins > 0) setTimeout(() => toast(`Existing progress credited · +${migrated.coins}`), 700);
+if (newlyReady) setTimeout(() => toast(newlyReady === 1 ? 'Achievement ready to claim' : `${newlyReady} achievements ready to claim`), migrated && migrated.coins > 0 ? 3400 : 900);
+setInterval(() => { if ($('#menu').classList.contains('active')) updateDailyTile(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { Rw.touchClock(); updateDailyTile(); } });
+window.__owe = { G, getLevel, solve, analyse, validate, TOTAL_LEVELS, ZOOM_AFTER, Zm, specFor, sizeFor, startLevel, tryEscape, undo, restart, hint, pickHint, views: () => views, save, Rw, Milestone, completeLevel, makeSnap, REWARD_CONFIG, toast, blockersOf, occupancy, claimDaily, resumeTarget };
+})();
+</script>
+</body>
+</html>
